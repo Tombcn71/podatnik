@@ -22,7 +22,7 @@ export function AccountView({ items }: { items: CaseItem[] }) {
   const demo = useDemo();
   const params = useSearchParams();
   const initial = params.get("tab");
-  const [tab, setTab] = useState<Tab>(TABS.includes(initial as Tab) ? (initial as Tab) : "overview");
+  const tab: Tab = TABS.includes(initial as Tab) ? (initial as Tab) : "overview";
 
   const caseList = (
     <>
@@ -52,14 +52,7 @@ export function AccountView({ items }: { items: CaseItem[] }) {
     <Page>
       <Crumb label={a.crumb} />
       <h1 className="text-4xl font-extrabold md:text-5xl">{a.crumb}<Accent /></h1>
-      <div className="mt-8 grid gap-6 lg:grid-cols-[245px_1fr] lg:gap-8">
-        <aside className="flex h-max gap-1 overflow-x-auto rounded-xl border p-2.5 lg:flex-col" aria-label={a.crumb}>
-          {TABS.map((k) => (
-            <button key={k} type="button" onClick={() => setTab(k)} aria-current={tab === k ? "page" : undefined} className={cn("rounded-lg px-3 py-3 text-left text-[13px] font-semibold whitespace-nowrap", tab === k ? "bg-muted text-navy" : "hover:bg-muted/60")}>
-              {a.tabs[k]}
-            </button>
-          ))}
-        </aside>
+      <div className="mt-8">
         <div className="rounded-xl border p-5 md:p-6">
           {tab === "overview" && (
             <>

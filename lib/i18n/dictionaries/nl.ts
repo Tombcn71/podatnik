@@ -206,7 +206,11 @@ export const nl: Dictionary = {
     ingediend: "Ingediend bij Belastingdienst",
     uitbetaald: "Teruggave ontvangen",
   } as Record<string, string>,
+  app: {
+    website: "Website Podatnik.nl",
+  },
   office: {
+    dossiers: "Dossiers",
     nav: "Kantoor",
     title: "Kantoor",
     intro: "Alle aangiftes van klanten. Open een dossier om het te controleren.",

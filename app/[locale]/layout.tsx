@@ -5,8 +5,6 @@ import { Plus_Jakarta_Sans } from "next/font/google";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 import { Assistant } from "@/components/assistant/assistant";
-import { SiteFooter } from "@/components/layout/site-footer";
-import { SiteHeader } from "@/components/layout/site-header";
 import { DemoProvider } from "@/components/providers/demo-provider";
 import { LocaleProvider } from "@/components/providers/locale-provider";
 import { CLERK_ENABLED } from "@/lib/clerk-enabled";
@@ -42,9 +40,7 @@ export default async function LocaleLayout({ children, params }: { children: Rea
       <body className="flex min-h-full flex-col">
         <LocaleProvider locale={locale} dictionary={dictionary}>
           <DemoProvider>
-            <SiteHeader />
-            <main className="flex-1">{children}</main>
-            <SiteFooter />
+            {children}
             <Assistant />
           </DemoProvider>
         </LocaleProvider>

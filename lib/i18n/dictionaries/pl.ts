@@ -209,7 +209,11 @@ export const pl = {
     ingediend: "Złożone w urzędzie",
     uitbetaald: "Zwrot wypłacony",
   } as Record<string, string>,
+  app: {
+    website: "Strona Podatnik.nl",
+  },
   office: {
+    dossiers: "Sprawy",
     nav: "Biuro",
     title: "Biuro",
     intro: "Wszystkie zeznania klientów. Otwórz sprawę, aby ją sprawdzić.",
