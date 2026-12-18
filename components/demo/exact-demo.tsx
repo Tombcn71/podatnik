@@ -113,7 +113,7 @@ export function ExactDemo() {
         {/* RECHTS: voorbeeldformulier in de stijl van Fiscaal Gemak */}
         <section aria-label="Fiscaal Gemak" className="overflow-hidden rounded-xl border bg-background">
           <div className="border-t-4 border-exact px-5 pt-4 pb-3">
-            <p className="text-[11px] font-bold uppercase tracking-wide text-muted-foreground">Voorbeeld, lijkt op Fiscaal Gemak</p>
+            <p className="text-[11px] font-bold uppercase tracking-wide text-muted-foreground">Fiscaal Gemak</p>
             <h2 className="text-lg font-extrabold">Cliëntgegevens</h2>
           </div>
           <div className="space-y-4 border-t bg-exact-slate/40 p-5">
