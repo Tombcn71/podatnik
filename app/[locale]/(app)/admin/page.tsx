@@ -1,7 +1,6 @@
 import { desc, eq, sql } from "drizzle-orm";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ExactDemo } from "@/components/demo/exact-demo";
 import { Cell, Head, Row, TableWrap } from "@/components/office/ui";
 import { db } from "@/lib/db";
 import { auditLog, dossiers, users } from "@/lib/db/schema";
@@ -35,7 +34,6 @@ export default async function OverviewPage({ params }: { params: Promise<{ local
   return (
     <div className="px-5 py-8 md:px-8">
       <Head title={t.m.overview} intro={t.intro} />
-      <div className="mb-10"><ExactDemo /></div>
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {cards.map(([label, value, to]) => (
           <Link key={label} href={`${prefix}${to}`} className="rounded-xl border p-5 hover:border-navy">

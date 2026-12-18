@@ -8,7 +8,8 @@ import { Logo } from "@/components/brand/logo";
 import { LanguageSwitcher } from "@/components/layout/language-switcher";
 import { UserMenu } from "@/components/layout/user-menu";
 import { useHref, useLocale } from "@/components/providers/locale-provider";
-import { Sidebar, SidebarContent, SidebarGroup, SidebarGroupContent, SidebarGroupLabel, SidebarHeader, SidebarInset, SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarProvider, SidebarRail, SidebarTrigger } from "@/components/ui/sidebar";
+import { useEffect } from "react";
+import { Sidebar, SidebarContent, SidebarGroup, SidebarGroupContent, SidebarGroupLabel, SidebarHeader, SidebarInset, SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarProvider, SidebarRail, SidebarTrigger, useSidebar } from "@/components/ui/sidebar";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { CLERK_ENABLED } from "@/lib/clerk-enabled";
@@ -106,10 +107,22 @@ function AppSidebar() {
   );
 }
 
+/** Grote formulieren (zoals de demo) krijgen de volle breedte: de zijbalk klapt dan in. */
+function AutoCollapse() {
+  const pathname = usePathname() || "";
+  const { setOpen } = useSidebar();
+  const wide = pathname.endsWith("/admin/demo");
+  useEffect(() => {
+    if (wide) setOpen(false);
+  }, [wide, setOpen]);
+  return null;
+}
+
 export function AppShell({ children }: { children: ReactNode }) {
   return (
     <TooltipProvider>
       <SidebarProvider>
+        <AutoCollapse />
         <Suspense>
           <AppSidebar />
         </Suspense>

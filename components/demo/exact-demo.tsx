@@ -1,249 +1,162 @@
 "use client";
 
-import { CheckCircle2Icon, FileTextIcon, RotateCcwIcon, ShieldCheckIcon, UploadCloudIcon } from "lucide-react";
-import { useEffect, useRef, useState, type DragEvent } from "react";
+import { CheckCircle2Icon, RotateCcwIcon, UploadIcon } from "lucide-react";
+import Image from "next/image";
+import { useRef, useState, type ReactNode } from "react";
 import { useLocale } from "@/components/providers/locale-provider";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
-type Tab = "client" | "children" | "income";
-type Source = "api" | "podatnik";
+/** Fictieve voorbeeldgegevens (dezelfde als het oude testformulier). */
+const PERSON = { bsn: "123456782", voorletters: "M.", achternaam: "Kowalski", geboortedatum: "12-04-1991", straat: "Spoorstraat", huisnummer: "14", postcode: "5911KJ", plaats: "Venlo" };
+const CHILD = { aantal: "1", naam: "Zofia Kowalska", geboortedatum: "02-06-2019" };
+const INCOME = { werkgever: "OTTO Work Force", loon: "29870", loonheffing: "4405" };
 
-/** Voorbeeldgegevens (nagespeeld, geen echte uitlezing). Eerst wat de API doet, daarna wat Podatnik erbij doet. */
-const FIELDS: { id: string; tab: Tab; source: Source; label: string; value: string }[] = [
-  { id: "voorletters", tab: "client", source: "api", label: "Voorletters", value: "M." },
-  { id: "achternaam", tab: "client", source: "api", label: "Achternaam", value: "Kowalski" },
-  { id: "geboortedatum", tab: "client", source: "api", label: "Geboortedatum", value: "12-04-1991" },
-  { id: "bsn", tab: "client", source: "api", label: "BSN", value: "123456782" },
-  { id: "straat", tab: "client", source: "api", label: "Straat en nummer", value: "Spoorstraat 14" },
-  { id: "plaats", tab: "client", source: "api", label: "Postcode en plaats", value: "5911 KJ Venlo" },
-  { id: "childName", tab: "children", source: "podatnik", label: "Naam kind", value: "Zofia Kowalska" },
-  { id: "childBirth", tab: "children", source: "podatnik", label: "Geboortedatum kind", value: "02-06-2019" },
-  { id: "employer", tab: "income", source: "podatnik", label: "Werkgever", value: "OTTO Work Force" },
-  { id: "period", tab: "income", source: "podatnik", label: "Periode", value: "01-01 t/m 31-12" },
-  { id: "wage", tab: "income", source: "podatnik", label: "Loon", value: "€ 29.870" },
-  { id: "tax", tab: "income", source: "podatnik", label: "Loonheffing", value: "€ 4.405" },
-];
-const PAUSE = 10; // ticks rust tussen twee velden
-const LENGTHS = FIELDS.map((f) => f.value.length + PAUSE);
-const TOTAL = LENGTHS.reduce((a, b) => a + b, 0);
-const TICK_MS = 85;
-const READ_MS = 1300;
-const REFUND = "€ 840";
+const TEXT = {
+  pl: {
+    left: "Jaaropgaaf klienta", leftSub: "Oficjalny wzór Belastingdienst. Klient wgrywa dokument, Podatnik go odczytuje.", profile: "Z profilu klienta",
+    person: "Dane osobowe", address: "Adres", children: "Dzieci", payslip: "Jaaropgaaf 2025",
+    upload: "Wgraj jaaropgaaf", sample: "Użyj przykładu", uploaded: "Wgrano",
+    f: { bsn: "BSN", voorletters: "Inicjały", achternaam: "Nazwisko", geboortedatum: "Data urodzenia", straat: "Ulica", huisnummer: "Numer", postcode: "Kod pocztowy", plaats: "Miejscowość", aantal: "Liczba dzieci", kind: "Dziecko 1, imię", kindGeb: "Dziecko 1, data urodzenia", werkgever: "Pracodawca", loon: "Wynagrodzenie (€)", heffing: "Pobrany podatek (€)" },
+    steps: ["Wgraj jaaropgaaf", "Utwórz klienta przez API", "Uzupełnij resztę (Podatnik)", "Sprawdź"],
+    reset: "Od nowa", checked: "Sprawdzone przez księgowego",
+  },
+  nl: {
+    left: "Jaaropgaaf van de klant", leftSub: "Officieel model van de Belastingdienst. De klant uploadt, Podatnik leest uit.", profile: "Uit het klantprofiel",
+    person: "Persoon", address: "Adres", children: "Kinderen", payslip: "Jaaropgaaf 2025",
+    upload: "Upload jaaropgaaf", sample: "Gebruik voorbeeld", uploaded: "Geüpload",
+    f: { bsn: "BSN", voorletters: "Voorletters", achternaam: "Achternaam", geboortedatum: "Geboortedatum", straat: "Straat", huisnummer: "Huisnummer", postcode: "Postcode", plaats: "Plaats", aantal: "Aantal kinderen", kind: "Kind 1 – naam", kindGeb: "Kind 1 – geboortedatum", werkgever: "Werkgever", loon: "Loon (€)", heffing: "Ingehouden loonheffing (€)" },
+    steps: ["Upload jaaropgaaf", "Klant aanmaken via API", "Rest invullen (Podatnik)", "Controleer"],
+    reset: "Opnieuw", checked: "Gecontroleerd door de boekhouder",
+  },
+} as const;
 
-type Phase = 0 | 1 | 2 | 3 | 4; // 0 start, 1 uitlezen, 2 invullen, 3 klaar, 4 gecontroleerd
-
-export function ExactDemo() {
-  const { t } = useLocale();
-  const d = t.office.demo;
-  const [phase, setPhase] = useState<Phase>(0);
-  const [read, setRead] = useState(0);
-  const [tick, setTick] = useState(0);
-  const [fileName, setFileName] = useState("");
-  const [drag, setDrag] = useState(false);
-  const input = useRef<HTMLInputElement>(null);
-
-  useEffect(() => {
-    if (phase !== 1) return;
-    if (read >= 5) {
-      const id = setTimeout(() => setPhase(2), 1100);
-      return () => clearTimeout(id);
-    }
-    const id = setTimeout(() => setRead((n) => n + 1), READ_MS);
-    return () => clearTimeout(id);
-  }, [phase, read]);
-
-  useEffect(() => {
-    if (phase !== 2) return;
-    if (tick >= TOTAL) {
-      const id = setTimeout(() => setPhase(3), 900);
-      return () => clearTimeout(id);
-    }
-    const id = setTimeout(() => setTick((n) => n + 1), TICK_MS);
-    return () => clearTimeout(id);
-  }, [phase, tick]);
-
-  function start(name = "") {
-    setFileName(name);
-    setRead(0);
-    setTick(0);
-    setPhase(1);
-  }
-  function reset() {
-    setPhase(0);
-    setRead(0);
-    setTick(0);
-    setFileName("");
-  }
-  function onDrop(e: DragEvent) {
-    e.preventDefault();
-    setDrag(false);
-    const f = e.dataTransfer.files?.[0];
-    if (f) start(f.name);
-  }
-
-  const rows = FIELDS.map((f, i) => {
-    const offset = LENGTHS.slice(0, i).reduce((a, b) => a + b, 0);
-    const n = phase >= 3 ? f.value.length : phase === 2 ? Math.max(0, Math.min(f.value.length, tick - offset)) : 0;
-    const active = phase === 2 && tick >= offset && tick < offset + f.value.length;
-    return { ...f, text: f.value.slice(0, n), done: n === f.value.length, active };
-  });
-  const current = rows.find((r) => r.active) ?? rows.filter((r) => r.text.length > 0).at(-1);
-  const tab: Tab = phase >= 3 ? "income" : current?.tab ?? "client";
-  const apiDone = rows.filter((r) => r.source === "api").every((r) => r.done);
-  const podatnikDone = rows.every((r) => r.done);
-  const apiNow = phase === 2 && !apiDone;
-  const podNow = phase === 2 && apiDone && !podatnikDone;
-
-  const extracted: [string, string][] = [
-    [d.fields.employer, "OTTO Work Force"],
-    [d.fields.period, "01-01 t/m 31-12"],
-    [d.fields.wage, "€ 29.870"],
-    [d.fields.tax, "€ 4.405"],
-    [d.fields.child, "Zofia Kowalska · 02-06-2019"],
-  ];
-  const stepState = (n: number) => {
-    const done = n === 1 ? phase >= 1 : n === 2 ? phase >= 2 : n === 3 ? apiDone && phase >= 2 : n === 4 ? phase >= 3 : phase >= 4;
-    const now = n === 2 ? phase === 1 : n === 3 ? apiNow : n === 4 ? podNow : n === 5 ? phase === 3 : false;
-    return { done, now };
-  };
-
+function Box({ title, tag, tagClass, children }: { title: string; tag?: string; tagClass?: string; children: ReactNode }) {
   return (
-    <section className="overflow-hidden rounded-2xl border bg-background" aria-label={d.title}>
-      <div className="flex items-start gap-4 border-b p-5">
-        <ol className="grid flex-1 grid-cols-5 gap-2" aria-label="Stappen">
-          {d.steps.map((label, i) => {
-            const { done, now } = stepState(i + 1);
-            const api = i === 2;
-            return (
-              <li key={label} className="min-w-0">
-                <div className={cn("h-1.5 rounded-full transition-colors duration-500", done ? "bg-success" : now ? (api ? "bg-navy" : "bg-brand-orange") : "bg-muted")} />
-                <p className={cn("mt-2 truncate text-[11px] font-bold uppercase tracking-wide", done ? "text-success" : now ? (api ? "text-navy" : "text-brand-orange") : "text-muted-foreground")}>{i + 1}. {label}</p>
-              </li>
-            );
-          })}
-        </ol>
-        {phase > 0 && (
-          <Button type="button" variant="outline" size="icon" onClick={reset} aria-label={d.reset} className="size-9 shrink-0 rounded-lg">
-            <RotateCcwIcon className="size-4" />
-          </Button>
-        )}
-      </div>
-
-      <div className="grid gap-0 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
-        {/* LINKS: upload en uitlezen */}
-        <div className="border-b bg-muted/40 p-5 lg:border-r lg:border-b-0">
-          {phase === 0 ? (
-            <div
-              onDragOver={(e) => { e.preventDefault(); setDrag(true); }}
-              onDragLeave={() => setDrag(false)}
-              onDrop={onDrop}
-              className={cn("flex min-h-80 flex-col items-center justify-center rounded-xl border-2 border-dashed bg-background p-6 text-center transition-colors", drag ? "border-navy bg-navy/5" : "border-input")}
-            >
-              <UploadCloudIcon className="size-10 text-navy" aria-hidden="true" />
-              <button type="button" onClick={() => input.current?.click()} className="mt-3 text-base font-bold underline">{d.drop}</button>
-              <input ref={input} type="file" accept=".pdf,.jpg,.jpeg,.png" className="sr-only" aria-label={d.drop} onChange={(e) => { const f = e.target.files?.[0]; if (f) start(f.name); }} />
-              <Button type="button" onClick={() => start("jaaropgaaf-2025.pdf")} className="mt-5 h-11 rounded-lg px-5 font-bold">{d.sample}</Button>
-            </div>
-          ) : (
-            <div>
-              <div className="relative overflow-hidden rounded-xl border bg-background p-5">
-                <div className="mb-3 flex items-center gap-2 text-xs font-semibold text-muted-foreground"><FileTextIcon className="size-4" /><span className="truncate">{fileName || "jaaropgaaf-2025.pdf"}</span></div>
-                <div className="space-y-2" aria-hidden="true">
-                  {["w-9/12", "w-11/12", "w-6/12", "w-10/12", "w-5/12", "w-11/12", "w-7/12"].map((w, i) => <div key={i} className={cn("h-2 rounded bg-muted", w)} />)}
-                </div>
-                {phase === 1 && <div aria-hidden="true" className="animate-demo-scan pointer-events-none absolute inset-x-0 h-12 bg-gradient-to-b from-transparent via-brand-orange/25 to-transparent" />}
-              </div>
-              <dl className="mt-4 divide-y rounded-xl border bg-background text-sm">
-                {extracted.map(([k, v], i) => (
-                  <div key={k} className={cn("flex items-center justify-between gap-3 px-4 py-2.5 transition-opacity duration-500", i < read ? "opacity-100" : "opacity-0")}>
-                    <dt className="text-muted-foreground">{k}</dt>
-                    <dd className="flex items-center gap-2 text-right font-semibold">{v}<CheckCircle2Icon className="size-4 shrink-0 text-success" aria-hidden="true" /></dd>
-                  </div>
-                ))}
-              </dl>
-              {phase >= 3 && (
-                <div className="mt-4 rounded-xl border border-brand-orange/40 bg-brand-orange/5 p-4">
-                  <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground">{d.fields.refund}</p>
-                  <p className="text-3xl font-extrabold tracking-tight text-navy">{REFUND}</p>
-                </div>
-              )}
-            </div>
-          )}
-        </div>
-
-        {/* RECHTS: voorbeeldscherm in de stijl van Fiscaal Gemak */}
-        <div className="bg-exact-slate/60 p-3 md:p-5">
-          <div className="overflow-hidden rounded-xl border bg-background shadow-lg shadow-black/5">
-            <div className="flex items-center gap-2 border-b bg-muted/60 px-4 py-2.5">
-              <span className="size-2.5 rounded-full bg-[#ff5f57]" /><span className="size-2.5 rounded-full bg-[#febc2e]" /><span className="size-2.5 rounded-full bg-[#28c840]" />
-              <div className="ml-3 flex-1 truncate rounded-md bg-background px-3 py-1 text-xs text-muted-foreground">Fiscaal Gemak · Aangifte inkomstenbelasting 2025</div>
-            </div>
-            <div className="flex items-center justify-between border-t-4 border-exact bg-background px-4 py-3">
-              <p className="text-base font-extrabold">Fiscaal Gemak</p>
-              <span className="rounded bg-exact-soft px-2 py-1 text-[10px] font-extrabold uppercase tracking-wide text-exact">{d.badge}</span>
-            </div>
-            <div className="grid grid-cols-[110px_1fr] sm:grid-cols-[150px_1fr]">
-              <nav aria-label="Voorbeeldmenu" className="space-y-1 border-r bg-exact-slate/70 p-3 text-xs font-semibold">
-                {["Cliënten", "Aangiften", "Werkprogramma", "Rapportages"].map((n, i) => (
-                  <div key={n} className={cn("rounded px-2.5 py-2", i === 0 ? "bg-background font-extrabold text-exact shadow-sm" : "text-foreground/70")}>{n}</div>
-                ))}
-              </nav>
-              <div className="min-w-0 p-4">
-                <p className="truncate text-xs text-muted-foreground">Cliënten › {rows[1].done ? "Kowalski, M." : "Nieuwe cliënt"} › IB 2025</p>
-                <div className="mt-3 flex gap-1 overflow-x-auto border-b text-xs font-bold" role="tablist">
-                  {([["client", "Cliënt"], ["children", "Kinderen"], ["income", "Loon en loonheffing"]] as [Tab, string][]).map(([k, l]) => (
-                    <div key={k} role="tab" aria-selected={tab === k} className={cn("-mb-px border-b-2 px-3 py-2 whitespace-nowrap", tab === k ? "border-exact text-exact" : "border-transparent text-muted-foreground")}>{l}</div>
-                  ))}
-                </div>
-                <div className="mt-4 grid gap-3 sm:grid-cols-2">
-                  {rows.filter((r) => r.tab === tab).map((r) => (
-                    <Field key={r.id} label={r.label} value={r.text} source={r.source} typing={r.active} done={r.done} checked={phase === 4} />
-                  ))}
-                </div>
-                <div className="mt-5 flex items-center justify-between gap-3 border-t pt-4">
-                  <p className="text-xs font-bold text-success">{phase === 4 && <span className="inline-flex items-center gap-1.5"><ShieldCheckIcon className="size-4" />{d.checked}</span>}</p>
-                  <div className="flex gap-2">
-                    <span className="rounded border px-3 py-1.5 text-xs font-bold text-muted-foreground">Annuleren</span>
-                    <span className={cn("rounded px-3 py-1.5 text-xs font-bold text-white transition-colors", phase >= 3 ? "bg-exact" : "bg-exact/40")}>Opslaan</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-          {phase === 3 && (
-            <div className="mt-4 flex justify-end">
-              <Button type="button" onClick={() => setPhase(4)} className="h-11 gap-2 rounded-lg px-6 font-bold"><ShieldCheckIcon className="size-4" />{d.check}</Button>
-            </div>
-          )}
-        </div>
-      </div>
-    </section>
+    <fieldset className="rounded-lg border bg-background p-4">
+      <legend className="flex items-center gap-2 px-2 text-sm font-bold">
+        {title}
+        {tag && <span className={cn("rounded px-1.5 py-0.5 text-[10px] font-extrabold tracking-wide uppercase", tagClass)}>{tag}</span>}
+      </legend>
+      <div className="grid gap-x-4 gap-y-3 sm:grid-cols-2">{children}</div>
+    </fieldset>
   );
 }
 
-function Field({ label, value, source, typing, done, checked }: { label: string; value: string; source: Source; typing: boolean; done: boolean; checked: boolean }) {
-  const { t } = useLocale();
-  const d = t.office.demo;
-  const api = source === "api";
-  const started = value.length > 0;
+function Input({ label, value, ok }: { label: string; value: string; ok?: boolean }) {
+  return (
+    <label className="block text-xs text-muted-foreground">
+      {label}
+      <span className={cn("mt-1 flex h-9 items-center justify-between gap-2 rounded-md border bg-background px-2.5 text-sm text-foreground", ok && "border-success/50 bg-success/5")}>
+        <span className="truncate">{value || " "}</span>
+        {ok && value && <CheckCircle2Icon className="size-4 shrink-0 text-success" aria-hidden="true" />}
+      </span>
+    </label>
+  );
+}
+
+function Fill({ className, v, mark }: { className: string; v: string; mark?: boolean }) {
+  return (
+    <span className={cn("absolute flex h-[1.9%] items-center rounded-sm px-[0.8%] text-[1.7cqw] font-semibold whitespace-nowrap text-navy", mark ? "bg-brand-orange/25 ring-1 ring-brand-orange" : "bg-navy/5", className)}>{v}</span>
+  );
+}
+
+export function ExactDemo() {
+  const { locale } = useLocale();
+  const x = TEXT[locale];
+  const [step, setStep] = useState(0); // 0 start · 1 geüpload · 2 API klaar · 3 Podatnik klaar · 4 gecontroleerd
+  const file = useRef<HTMLInputElement>(null);
+  const [fileName, setFileName] = useState("");
+
+  const api = step >= 2;
+  const pod = step >= 3;
+  const ok = step >= 4;
+  const read = step >= 1;
+  const next = () => setStep((s) => Math.min(4, s + 1));
+  const reset = () => { setStep(0); setFileName(""); };
+
   return (
     <div>
-      <div className="mb-1 flex items-center justify-between gap-2">
-        <p className="truncate text-[11px] font-bold text-muted-foreground">{label}</p>
-        {started && <span className={cn("shrink-0 rounded px-1.5 py-0.5 text-[9px] font-extrabold tracking-wide uppercase", api ? "bg-navy/10 text-navy" : "bg-brand-orange/15 text-brand-orange")}>{api ? d.tagApi : d.tagPodatnik}</span>}
+      <div className="grid gap-6 xl:grid-cols-2">
+        {/* LINKS: het echte Model jaaropgaaf van de Belastingdienst */}
+        <section aria-label={x.left} className="rounded-xl border bg-muted/30 p-5">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="text-lg font-extrabold">{x.left}</h2>
+              <p className="text-sm text-muted-foreground">{x.leftSub}</p>
+            </div>
+            <div className="flex items-center gap-3">
+              <input ref={file} type="file" accept=".pdf,.jpg,.jpeg,.png" className="sr-only" aria-label={x.upload} onChange={(e) => { const f = e.target.files?.[0]; if (f) { setFileName(f.name); setStep((s) => Math.max(s, 1)); } }} />
+              <Button type="button" onClick={() => file.current?.click()} disabled={read} className="h-10 gap-2 rounded-lg px-4 font-bold"><UploadIcon className="size-4" />{x.upload}</Button>
+              {!read && <button type="button" onClick={() => { setFileName("jaaropgaaf-2025.pdf"); setStep(1); }} className="text-sm font-semibold underline">{x.sample}</button>}
+            </div>
+          </div>
+          {read && <p className="mb-3 text-sm font-semibold text-success">{x.uploaded}: {fileName}</p>}
+
+          <div className="@container relative mx-auto max-w-[640px] overflow-hidden rounded-md border bg-white shadow-sm">
+            <Image src="/model-jaaropgaaf.png" alt="Model jaaropgaaf (Belastingdienst)" width={1075} height={1521} priority className="block h-auto w-full" />
+            {read && (
+              <>
+                <Fill className="top-[14.5%] left-[34%] w-[60%]" v="Marek Kowalski" />
+                <Fill className="top-[17.3%] left-[34%] w-[20%]" v={PERSON.bsn} />
+                <Fill className="top-[24.4%] left-[34%] w-[60%]" v={INCOME.werkgever} />
+                <Fill className="top-[34.6%] left-[13%] w-[17%]" v={`€ ${INCOME.loon}`} mark />
+                <Fill className="top-[34.6%] left-[34%] w-[17%]" v={`€ ${INCOME.loonheffing}`} mark />
+                <Fill className="top-[34.6%] left-[54.6%] w-[17%]" v="€ 2.110" />
+                <Fill className="top-[34.6%] left-[76%] w-[17%]" v="€ 1.589" />
+                <Fill className="top-[43.4%] left-[13%] w-[17%]" v="€ 1.040" />
+                <Fill className="top-[43.4%] left-[34%] w-[17%]" v="€ 1.620" />
+              </>
+            )}
+          </div>
+          <p className="mt-3 text-xs text-muted-foreground">{x.profile}: {PERSON.geboortedatum} · {PERSON.straat} {PERSON.huisnummer}, {PERSON.postcode} {PERSON.plaats} · {CHILD.naam} ({CHILD.geboortedatum})</p>
+        </section>
+
+        {/* RECHTS: voorbeeldformulier in de stijl van Fiscaal Gemak */}
+        <section aria-label="Fiscaal Gemak" className="overflow-hidden rounded-xl border bg-background">
+          <div className="border-t-4 border-exact px-5 pt-4 pb-3">
+            <p className="text-[11px] font-bold uppercase tracking-wide text-muted-foreground">Voorbeeld, lijkt op Fiscaal Gemak</p>
+            <h2 className="text-lg font-extrabold">Cliëntgegevens</h2>
+          </div>
+          <div className="space-y-4 border-t bg-exact-slate/40 p-5">
+            <Box title="Algemeen" tag={api ? "API" : undefined} tagClass="bg-navy/10 text-navy">
+              <Input label="BSN" value={api ? PERSON.bsn : ""} ok={ok} />
+              <Input label="Voorletters" value={api ? PERSON.voorletters : ""} ok={ok} />
+              <Input label="Achternaam" value={api ? PERSON.achternaam : ""} ok={ok} />
+              <Input label="Geboortedatum" value={api ? PERSON.geboortedatum : ""} ok={ok} />
+            </Box>
+            <Box title="Adres" tag={api ? "API" : undefined} tagClass="bg-navy/10 text-navy">
+              <Input label="Straat" value={api ? PERSON.straat : ""} ok={ok} />
+              <Input label="Huisnummer" value={api ? PERSON.huisnummer : ""} ok={ok} />
+              <Input label="Postcode" value={api ? PERSON.postcode : ""} ok={ok} />
+              <Input label="Plaats" value={api ? PERSON.plaats : ""} ok={ok} />
+            </Box>
+            <Box title="Kinderen" tag={pod ? "Podatnik" : undefined} tagClass="bg-brand-orange/15 text-brand-orange">
+              <Input label="Aantal kinderen" value={pod ? CHILD.aantal : ""} ok={ok} />
+              <Input label="Kind 1 – naam" value={pod ? CHILD.naam : ""} ok={ok} />
+              <Input label="Kind 1 – geboortedatum" value={pod ? CHILD.geboortedatum : ""} ok={ok} />
+            </Box>
+            <Box title="Inkomen 2025" tag={pod ? "Podatnik" : undefined} tagClass="bg-brand-orange/15 text-brand-orange">
+              <Input label="Naam werkgever" value={pod ? INCOME.werkgever : ""} ok={ok} />
+              <Input label="Loon (€)" value={pod ? INCOME.loon : ""} ok={ok} />
+              <Input label="Ingehouden loonheffing (€)" value={pod ? INCOME.loonheffing : ""} ok={ok} />
+            </Box>
+            <div className="flex items-center justify-between gap-3">
+              <p className="text-sm font-semibold text-success">{ok && x.checked}</p>
+              <span className={cn("rounded px-4 py-2 text-sm font-bold text-white", pod ? "bg-exact" : "bg-exact/40")}>Opslaan</span>
+            </div>
+          </div>
+        </section>
       </div>
-      <div
-        className={cn(
-          "flex h-9 items-center justify-between gap-2 rounded border px-2.5 text-sm transition-colors",
-          !started && "bg-muted/40",
-          typing && (api ? "border-navy bg-navy/5 ring-2 ring-navy/25" : "border-brand-orange bg-brand-orange/5 ring-2 ring-brand-orange/30"),
-          done && !typing && (api ? "border-navy/40 bg-navy/5" : "border-brand-orange/50 bg-brand-orange/5"),
-          checked && "border-success/60 bg-success/5",
-        )}
-      >
-        <span className="truncate font-semibold">{value}{typing && <span className={cn("ml-px inline-block h-4 w-0.5 translate-y-0.5 animate-pulse", api ? "bg-navy" : "bg-brand-orange")} />}</span>
-        {checked && <CheckCircle2Icon className="size-4 shrink-0 text-success" aria-hidden="true" />}
+
+      <div className="mt-6 flex items-center justify-between gap-4">
+        <p className="text-sm text-muted-foreground">{step < 4 ? `${step + 1} / 4` : ""}</p>
+        <div className="flex items-center gap-3">
+          {step > 0 && (
+            <Button type="button" variant="ghost" onClick={reset} className="h-11 gap-2 rounded-lg px-4 font-semibold"><RotateCcwIcon className="size-4" />{x.reset}</Button>
+          )}
+          {step >= 1 && step < 4 && <Button type="button" onClick={next} className="h-11 rounded-lg px-6 font-bold">{x.steps[step]}</Button>}
+        </div>
       </div>
     </div>
   );
