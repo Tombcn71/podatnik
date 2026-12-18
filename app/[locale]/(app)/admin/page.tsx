@@ -1,24 +1,71 @@
-import { eq } from "drizzle-orm";
+import { desc, eq } from "drizzle-orm";
+import { FileTextIcon, ScanLineIcon } from "lucide-react";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { IntakeFlow, type IntakeFile } from "@/components/office/intake-flow";
+import { buttonVariants } from "@/components/ui/button";
 import { db } from "@/lib/db";
-import { jaaropgaven } from "@/lib/db/schema";
+import { dossiers, jaaropgaven, users } from "@/lib/db/schema";
 import { isLocale } from "@/lib/i18n/config";
+import { dateFmt, prefixFor } from "@/lib/office-util";
 import { requireOffice } from "@/lib/require-office";
+import { cn } from "@/lib/utils";
+
+const TEXT = {
+  pl: { title: "Nowe dokumenty", scan: "Skanuj", back: "← Wszystkie dokumenty", unknown: "Klient" },
+  nl: { title: "Binnengekomen documenten", scan: "Scan", back: "← Alle documenten", unknown: "Klant" },
+};
 
 export default async function OverviewPage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ file?: string }> }) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
   await requireOffice(locale, "/admin");
+  const x = TEXT[locale];
+  const prefix = prefixFor(locale);
   const { file: id } = await searchParams;
-  let file: IntakeFile | undefined;
-  if (id && /^[0-9a-f-]{36}$/i.test(id)) {
-    const [row] = await db.select({ id: jaaropgaven.id, name: jaaropgaven.bestandsnaam, type: jaaropgaven.contentType }).from(jaaropgaven).where(eq(jaaropgaven.id, id));
-    if (row) file = { id: row.id, name: row.name ?? "document", type: row.type };
+
+  const rows = await db
+    .select({ id: jaaropgaven.id, name: jaaropgaven.bestandsnaam, type: jaaropgaven.contentType, createdAt: jaaropgaven.createdAt, intake: dossiers.intake, email: users.email })
+    .from(jaaropgaven)
+    .innerJoin(dossiers, eq(dossiers.id, jaaropgaven.dossierId))
+    .innerJoin(users, eq(users.id, dossiers.userId))
+    .orderBy(desc(jaaropgaven.createdAt))
+    .limit(30);
+
+  const selected = id ? rows.find((r) => r.id === id) : undefined;
+  if (selected) {
+    const file: IntakeFile = { id: selected.id, name: selected.name ?? "document", type: selected.type };
+    return (
+      <div className="px-5 py-8 md:px-8">
+        <Link href={`${prefix}/admin`} className="mb-4 inline-block text-sm font-semibold text-navy underline">{x.back}</Link>
+        <IntakeFlow key={file.id} file={file} />
+      </div>
+    );
+  }
+  if (rows.length === 0) {
+    return (
+      <div className="px-5 py-8 md:px-8">
+        <IntakeFlow key="upload" />
+      </div>
+    );
   }
   return (
     <div className="px-5 py-8 md:px-8">
-      <IntakeFlow key={file?.id ?? "upload"} file={file} />
+      <h1 className="mb-5 text-2xl font-extrabold">{x.title}</h1>
+      <ul className="divide-y rounded-xl border">
+        {rows.map((r) => (
+          <li key={r.id} className="flex items-center justify-between gap-4 px-5 py-4">
+            <div className="flex min-w-0 items-center gap-3">
+              <FileTextIcon className="size-5 shrink-0 text-navy" />
+              <div className="min-w-0">
+                <p className="truncate font-bold">{(r.intake as { name?: string } | null)?.name || r.email || x.unknown}</p>
+                <p className="truncate text-sm text-muted-foreground">{r.name} · {dateFmt(locale, r.createdAt)}</p>
+              </div>
+            </div>
+            <Link href={`${prefix}/admin?file=${r.id}`} className={cn(buttonVariants(), "h-10 shrink-0 gap-2 rounded-lg px-5 font-bold")}><ScanLineIcon className="size-4" />{x.scan}</Link>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }
