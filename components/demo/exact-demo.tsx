@@ -294,7 +294,11 @@ function Field({ label, value, state, checked }: { label: string; value: string;
   const d = t.office.demo;
   return (
     <div>
-      <p className="mb-1 text-[11px] font-bold text-muted-foreground">{label}</p>
+      <div className="mb-1 flex items-center justify-between gap-2">
+        <p className="truncate text-[11px] font-bold text-muted-foreground">{label}</p>
+        {state === "api" && <span className="shrink-0 rounded bg-navy/10 px-1.5 py-0.5 text-[9px] font-extrabold tracking-wide text-navy uppercase">{d.tagApi}</span>}
+        {state === "filled" && <span className="shrink-0 rounded bg-brand-orange/15 px-1.5 py-0.5 text-[9px] font-extrabold tracking-wide text-brand-orange uppercase">{d.tagPodatnik}</span>}
+      </div>
       <div
         className={cn(
           "flex h-9 items-center justify-between gap-2 rounded border px-2.5 text-sm transition-colors",
@@ -306,8 +310,6 @@ function Field({ label, value, state, checked }: { label: string; value: string;
         )}
       >
         <span className="truncate font-semibold">{value}{state === "typing" && <span className="ml-px inline-block h-4 w-0.5 translate-y-0.5 animate-pulse bg-brand-orange" />}</span>
-        {state === "api" && <span className="shrink-0 rounded bg-navy/10 px-1.5 py-0.5 text-[9px] font-extrabold tracking-wide text-navy uppercase">{d.tagApi}</span>}
-        {state === "filled" && <span className="shrink-0 rounded bg-brand-orange/15 px-1.5 py-0.5 text-[9px] font-extrabold tracking-wide text-brand-orange uppercase">{d.tagPodatnik}</span>}
         {checked && <CheckCircle2Icon className="size-4 shrink-0 text-success" aria-hidden="true" />}
       </div>
     </div>

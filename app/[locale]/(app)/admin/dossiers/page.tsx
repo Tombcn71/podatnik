@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { Cell, Head, Row, TableWrap } from "@/components/office/ui";
 import { Badge } from "@/components/ui/badge";
 import { db } from "@/lib/db";
-import { dossiers, jaaropgaven, users } from "@/lib/db/schema";
+import { dossiers, users } from "@/lib/db/schema";
 import { isLocale } from "@/lib/i18n/config";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import { dateFmt, prefixFor } from "@/lib/office-util";
@@ -26,7 +26,7 @@ export default async function DossiersPage({ params, searchParams }: { params: P
   const rows = await db
     .select({
       id: dossiers.id, jaar: dossiers.jaar, status: dossiers.status, intake: dossiers.intake, createdAt: dossiers.createdAt, email: users.email,
-      bestanden: sql<number>`(select count(*)::int from ${jaaropgaven} where ${jaaropgaven.dossierId} = ${dossiers.id})`,
+      bestanden: sql<number>`(select count(*)::int from jaaropgaven j where j.dossier_id = dossiers.id)`,
     })
     .from(dossiers)
     .innerJoin(users, eq(users.id, dossiers.userId))

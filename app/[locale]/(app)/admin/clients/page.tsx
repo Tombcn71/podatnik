@@ -2,7 +2,7 @@ import { desc, eq, sql } from "drizzle-orm";
 import { notFound } from "next/navigation";
 import { Cell, Head, Row, TableWrap } from "@/components/office/ui";
 import { db } from "@/lib/db";
-import { dossiers, regelingen, users } from "@/lib/db/schema";
+import { users } from "@/lib/db/schema";
 import { isLocale } from "@/lib/i18n/config";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import { dateFmt } from "@/lib/office-util";
@@ -16,8 +16,8 @@ export default async function ClientsPage({ params }: { params: Promise<{ locale
   const rows = await db
     .select({
       id: users.id, email: users.email, createdAt: users.createdAt,
-      cases: sql<number>`(select count(*)::int from ${dossiers} where ${dossiers.userId} = ${users.id})`,
-      requests: sql<number>`(select count(*)::int from ${regelingen} where ${regelingen.userId} = ${users.id})`,
+      cases: sql<number>`(select count(*)::int from dossiers d where d.user_id = users.id)`,
+      requests: sql<number>`(select count(*)::int from regelingen r where r.user_id = users.id)`,
     })
     .from(users)
     .where(eq(users.role, "klant"))

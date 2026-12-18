@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { linkify, splitOptions } from "@/components/assistant/chat-text";
 import { useLocale } from "@/components/providers/locale-provider";
 import { Button } from "@/components/ui/button";
+import { useOffice } from "@/lib/use-office";
 import { cn } from "@/lib/utils";
 
 type Message = { role: "klant" | "chat"; text: string };
@@ -29,6 +30,7 @@ function speechCtor(): SpeechCtor | null {
 
 export function Assistant() {
   const { locale, t } = useLocale();
+  const office = useOffice();
   const x = t.assistant;
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState<Message[]>([{ role: "chat", text: x.welcome }]);
@@ -115,6 +117,8 @@ export function Assistant() {
   const lastMessage = messages[messages.length - 1];
   const lastOptions = !busy && messages.length > 1 && lastMessage.role === "chat" ? splitOptions(lastMessage.text).options : [];
   const chipClass = "h-auto rounded-full border-navy/40 bg-background px-3.5 py-2 text-sm font-semibold whitespace-normal text-navy hover:bg-navy hover:text-white";
+
+  if (office) return null;
 
   if (!open) {
     return (
