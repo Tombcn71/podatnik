@@ -1,6 +1,6 @@
 "use client";
 
-import { CheckCircle2Icon, FileTextIcon, UploadIcon } from "lucide-react";
+import { CheckCircle2Icon, FileTextIcon, ScanLineIcon, UploadIcon } from "lucide-react";
 import Image from "next/image";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useLocale } from "@/components/providers/locale-provider";
@@ -20,13 +20,13 @@ const SAVED = 8;
 const TEXT = {
   pl: {
     left: "Decyzja podatkowa klienta",
-    upload: "Wgraj dokument",
+    upload: "Wgraj dokument", scan: "Skanuj dokument",
     stages: ["", "Klient wgrywa dokument…", "Podatnik odczytuje dokument…", "API: zakłada klienta (dane ogólne)…", "API: zakłada klienta (adres)…", "Podatnik: uzupełnia dzieci…", "Podatnik: uzupełnia decyzję 2023…", "Sprawdź dane i kliknij Opslaan.", "Zapisano w Fiscaal Gemak. Dossier gotowe do złożenia."],
     uploaded: "Wgrano",
   },
   nl: {
     left: "Aanslag van de klant",
-    upload: "Document uploaden",
+    upload: "Document uploaden", scan: "Scan document",
     stages: ["", "Klant uploadt het document…", "Podatnik leest het document uit…", "API: klant aanmaken (algemeen)…", "API: klant aanmaken (adres)…", "Podatnik: kinderen invullen…", "Podatnik: aanslag 2023 invullen…", "Controleer de gegevens en klik op Opslaan.", "Opgeslagen in Fiscaal Gemak. Dossier staat klaar om in te dienen."],
     uploaded: "Geüpload",
   },
@@ -60,7 +60,9 @@ function Mark({ className }: { className: string }) {
   return <span aria-hidden="true" className={cn("pointer-events-none absolute rounded-sm bg-yellow-300/50 ring-1 ring-yellow-500/60", className)} />;
 }
 
-export function IntakeFlow() {
+export type IntakeFile = { id: string; name: string; type: string | null };
+
+export function IntakeFlow({ file }: { file?: IntakeFile }) {
   const { locale } = useLocale();
   const x = TEXT[locale];
   const { setOpen } = useSidebar();
@@ -96,7 +98,7 @@ export function IntakeFlow() {
       <div className="mb-5 flex flex-wrap items-center justify-between gap-4">
         <p role="status" aria-live="polite" className="min-h-6 text-base font-bold text-navy">{x.stages[stage]}</p>
         <input ref={input} type="file" accept=".pdf,.jpg,.jpeg,.png" className="sr-only" aria-label={x.upload} onChange={(e) => { const f = e.target.files?.[0]; if (f) begin(f.name); e.target.value = ""; }} />
-        <Button type="button" disabled={busy} onClick={() => input.current?.click()} className="h-12 gap-2 rounded-lg px-7 text-base font-bold"><UploadIcon className="size-5" />{x.upload}</Button>
+        <Button type="button" disabled={busy} onClick={() => (file ? begin(file.name) : input.current?.click())} className="h-12 gap-2 rounded-lg px-7 text-base font-bold">{file ? <ScanLineIcon className="size-5" /> : <UploadIcon className="size-5" />}{file ? x.scan : x.upload}</Button>
       </div>
 
       <div className="grid gap-6 xl:grid-cols-2">
@@ -106,6 +108,16 @@ export function IntakeFlow() {
             <h2 className="text-lg font-extrabold">{x.left}</h2>
             {stage >= 1 && <span className="inline-flex max-w-[60%] items-center gap-1.5 truncate text-sm font-semibold text-success"><FileTextIcon className="size-4 shrink-0" /><span className="truncate">{fileName}</span></span>}
           </div>
+          {file ? (
+            <div className={cn("mx-auto max-w-[560px] overflow-hidden rounded-md border bg-white shadow-sm transition-opacity duration-700", stage === 0 ? "opacity-60" : "opacity-100")}>
+              {file.type?.startsWith("image/") ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={`/api/jaaropgaaf/${file.id}`} alt={file.name} className="block h-auto w-full" />
+              ) : (
+                <object data={`/api/jaaropgaaf/${file.id}`} type={file.type ?? "application/pdf"} className="h-[720px] w-full" aria-label={file.name} />
+              )}
+            </div>
+          ) : (
           <div className="relative mx-auto max-w-[560px] overflow-hidden rounded-md border bg-white shadow-sm">
             <Image src="/aanslagvoorbeeld.png" alt="Aanslag inkomstenbelasting" width={371} height={539} priority unoptimized className={cn("block h-auto w-full transition-opacity duration-700", stage === 0 ? "opacity-40" : "opacity-100")} />
             {read && (
@@ -117,6 +129,7 @@ export function IntakeFlow() {
               </>
             )}
           </div>
+          )}
         </section>
 
         {/* RECHTS: Fiscaal Gemak */}
