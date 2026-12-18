@@ -57,7 +57,7 @@ function Input({ label, value, ok }: { label: string; value: string; ok?: boolea
 
 function Fill({ className, v, mark }: { className: string; v: string; mark?: boolean }) {
   return (
-    <span className={cn("absolute flex h-[1.9%] items-center rounded-sm px-[0.8%] text-[1.7cqw] font-semibold whitespace-nowrap text-navy", mark ? "bg-brand-orange/25 ring-1 ring-brand-orange" : "bg-navy/5", className)}>{v}</span>
+    <span className={cn("absolute flex h-[1.9%] items-center rounded-sm px-[0.8%] text-[1.7cqw] font-medium whitespace-nowrap text-black", mark && "bg-yellow-200/70", className)}>{v}</span>
   );
 }
 
@@ -100,12 +100,12 @@ export function ExactDemo() {
                 <Fill className="top-[14.5%] left-[34%] w-[60%]" v="Marek Kowalski" />
                 <Fill className="top-[17.3%] left-[34%] w-[20%]" v={PERSON.bsn} />
                 <Fill className="top-[24.4%] left-[34%] w-[60%]" v={INCOME.werkgever} />
-                <Fill className="top-[34.6%] left-[13%] w-[17%]" v={`€ ${INCOME.loon}`} mark />
-                <Fill className="top-[34.6%] left-[34%] w-[17%]" v={`€ ${INCOME.loonheffing}`} mark />
-                <Fill className="top-[34.6%] left-[54.6%] w-[17%]" v="€ 2.110" />
-                <Fill className="top-[34.6%] left-[76%] w-[17%]" v="€ 1.589" />
-                <Fill className="top-[43.4%] left-[13%] w-[17%]" v="€ 1.040" />
-                <Fill className="top-[43.4%] left-[34%] w-[17%]" v="€ 1.620" />
+                <Fill className="top-[34.6%] left-[13%] w-[17%]" v={INCOME.loon} mark />
+                <Fill className="top-[34.6%] left-[34%] w-[17%]" v={INCOME.loonheffing} mark />
+                <Fill className="top-[34.6%] left-[54.6%] w-[17%]" v="2110" />
+                <Fill className="top-[34.6%] left-[76%] w-[17%]" v="1589" />
+                <Fill className="top-[43.4%] left-[13%] w-[17%]" v="1040" />
+                <Fill className="top-[43.4%] left-[34%] w-[17%]" v="1620" />
               </>
             )}
           </div>
