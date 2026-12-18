@@ -1,29 +1,19 @@
 "use client";
 
 import Link from "next/link";
-import { useClerk } from "@clerk/nextjs";
-import { CLERK_ENABLED } from "@/lib/clerk-enabled";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { useDemo } from "@/components/providers/demo-provider";
 import { useHref, useLocale } from "@/components/providers/locale-provider";
 import { Accent, Crumb, LinkButton, Page } from "@/components/shared";
 import { Badge } from "@/components/ui/badge";
-import { Button, buttonVariants } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { buttonVariants } from "@/components/ui/button";
 import { describeCase } from "@/lib/case-text";
 import type { CaseItem } from "@/lib/queries";
 import { cn } from "@/lib/utils";
 
-type Tab = "overview" | "cases" | "settings";
-const TABS: Tab[] = ["overview", "cases", "settings"];
-
-function LogoutButton({ label, to }: { label: string; to: string }) {
-  const { signOut } = useClerk();
-  return (
-    <Button variant="outline" className="mt-5 h-11 rounded-lg px-5 font-bold" onClick={() => signOut({ redirectUrl: to })}>{label}</Button>
-  );
-}
+type Tab = "overview" | "cases";
+const TABS: Tab[] = ["overview", "cases"];
 
 export function AccountView({ items }: { items: CaseItem[] }) {
   const { t, locale } = useLocale();
@@ -86,13 +76,6 @@ export function AccountView({ items }: { items: CaseItem[] }) {
             </>
           )}
           {tab === "cases" && (<><h2 className="text-2xl font-extrabold">{a.casesTitle}</h2>{caseList}</>)}
-          {tab === "settings" && (
-            <>
-              <h2 className="text-2xl font-extrabold">{a.settingsTitle}</h2>
-              <p className="text-muted-foreground">{a.settingsText}</p>
-              {CLERK_ENABLED && <LogoutButton label={a.logout} to={href("/")} />}
-            </>
-          )}
         </div>
       </div>
     </Page>

@@ -17,6 +17,8 @@ export const pl = {
     guides: "Poradniki",
     account: "Mój Podatnik",
     signIn: "Zaloguj się",
+    settings: "Ustawienia konta",
+    signOut: "Wyloguj się",
     menu: "Menu",
     language: "Język",
     home: "Strona główna",
@@ -103,7 +105,7 @@ export const pl = {
   account: {
     crumb: "Mój Podatnik",
     eyebrow: "Panel klienta",
-    tabs: { overview: "Przegląd", cases: "Moje sprawy", settings: "Ustawienia" },
+    tabs: { overview: "Przegląd", cases: "Moje sprawy" },
     overviewTitle: "Twoje sprawy",
     overviewText: "Tutaj znajdziesz swoje zeznania i wnioski.",
     statCases: "Sprawy zapisane",

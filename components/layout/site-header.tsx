@@ -1,6 +1,7 @@
 "use client";
 
-import { UserButton, useAuth } from "@clerk/nextjs";
+import { useAuth } from "@clerk/nextjs";
+import { UserMenu } from "@/components/layout/user-menu";
 import { CLERK_ENABLED } from "@/lib/clerk-enabled";
 import { useOffice } from "@/lib/use-office";
 import Link from "next/link";
@@ -34,7 +35,7 @@ function AuthAction() {
           {office ? t.office.nav : t.nav.account}
         </Link>
       )}
-      <UserButton />
+      <UserMenu />
     </>
   );
 }

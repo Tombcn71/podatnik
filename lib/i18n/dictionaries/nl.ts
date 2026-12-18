@@ -14,6 +14,8 @@ export const nl: Dictionary = {
     guides: "Handleidingen",
     account: "Mijn Podatnik",
     signIn: "Inloggen",
+    settings: "Accountinstellingen",
+    signOut: "Uitloggen",
     menu: "Menu",
     language: "Taal",
     home: "Startpagina",
@@ -100,7 +102,7 @@ export const nl: Dictionary = {
   account: {
     crumb: "Mijn Podatnik",
     eyebrow: "Klantenpaneel",
-    tabs: { overview: "Overzicht", cases: "Mijn zaken", settings: "Instellingen" },
+    tabs: { overview: "Overzicht", cases: "Mijn zaken" },
     overviewTitle: "Jouw zaken",
     overviewText: "Hier vind je je aangiftes en verzoeken.",
     statCases: "Bewaarde zaken",
