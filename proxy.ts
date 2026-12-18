@@ -13,6 +13,9 @@ function routeByLocale(request: NextRequest) {
   const first = pathname.split("/")[1] ?? "";
   const url = request.nextUrl.clone();
 
+  // API-routes hebben geen taalvoorvoegsel.
+  if (first === "api" || first === "trpc") return NextResponse.next();
+
   if (first === defaultLocale) {
     // /pl/... bestaat niet meer als zichtbaar adres.
     url.pathname = pathname.slice(defaultLocale.length + 1) || "/";
