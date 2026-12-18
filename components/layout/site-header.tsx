@@ -4,6 +4,7 @@ import { UserButton, useAuth } from "@clerk/nextjs";
 import { CLERK_ENABLED } from "@/lib/clerk-enabled";
 import { useOffice } from "@/lib/use-office";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { MenuIcon } from "lucide-react";
 import { Logo } from "@/components/brand/logo";
 import { LanguageSwitcher } from "@/components/layout/language-switcher";
@@ -18,15 +19,21 @@ function AuthAction() {
   const href = useHref();
   const { isLoaded, isSignedIn } = useAuth();
   const office = useOffice();
+  const pathname = usePathname() || "/";
+  const target = office ? "/admin" : "/account";
+  // Sta je al op de pagina waar de knop naartoe gaat, dan is de knop overbodig.
+  const hier = pathname === href(target) || pathname.startsWith(`${href(target)}/`);
   const main = cn(buttonVariants({ size: "lg" }), "h-10 rounded-lg px-4 text-xs font-bold");
 
   if (!isLoaded) return <span className="h-10 w-28" aria-hidden="true" />;
   if (!isSignedIn) return <Link href={href("/sign-in")} className={main}>{t.nav.signIn}</Link>;
   return (
     <>
-      <Link href={href(office ? "/admin" : "/account")} className={main}>
-        {office ? t.office.nav : t.nav.account}
-      </Link>
+      {!hier && (
+        <Link href={href(target)} className={main}>
+          {office ? t.office.nav : t.nav.account}
+        </Link>
+      )}
       <UserButton />
     </>
   );
