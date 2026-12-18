@@ -59,8 +59,8 @@ export default async function LocaleLayout({ children, params }: { children: Rea
       localization={locale === "pl" ? plPL : nlNL}
       signInUrl={`${prefix}/sign-in`}
       signUpUrl={`${prefix}/sign-up`}
-      signInFallbackRedirectUrl={`${prefix}/account`}
-      signUpFallbackRedirectUrl={`${prefix}/account`}
+      signInFallbackRedirectUrl={`${prefix}/start`}
+      signUpFallbackRedirectUrl={`${prefix}/start`}
       afterSignOutUrl={prefix || "/"}
       appearance={{ variables: { colorPrimary: "#111111", colorForeground: "#111111", borderRadius: "8px", fontFamily: "var(--font-jakarta), system-ui, sans-serif" } }}
     >

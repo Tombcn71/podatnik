@@ -1,7 +1,8 @@
 "use client";
 
-import { UserButton, useAuth, useUser } from "@clerk/nextjs";
+import { UserButton, useAuth } from "@clerk/nextjs";
 import { CLERK_ENABLED } from "@/lib/clerk-enabled";
+import { useOffice } from "@/lib/use-office";
 import Link from "next/link";
 import { MenuIcon } from "lucide-react";
 import { Logo } from "@/components/brand/logo";
@@ -12,17 +13,7 @@ import { Sheet, SheetClose, SheetContent, SheetTitle, SheetTrigger } from "@/com
 import { cn } from "@/lib/utils";
 
 function OfficeLink() {
-  const { user } = useUser();
-  const { t } = useLocale();
-  const href = useHref();
-  return (
-    <>
-      {user?.publicMetadata?.role === "boekhouder" && (
-        <Link href={href("/admin")} className={cn(buttonVariants({ variant: "outline", size: "lg" }), "h-10 rounded-lg px-4 text-xs font-bold")}>{t.office.nav}</Link>
-      )}
-      <UserButton />
-    </>
-  );
+  return <UserButton />;
 }
 
 function HeaderUser() {
@@ -41,6 +32,7 @@ function HeaderUser() {
 export function SiteHeader() {
   const { t } = useLocale();
   const href = useHref();
+  const office = useOffice();
   const links = [
     { to: "/category/podatki", label: t.nav.taxes },
     { to: "/category/dodatki", label: t.nav.benefits },
@@ -64,8 +56,8 @@ export function SiteHeader() {
         </nav>
         <div className="flex items-center gap-2">
           <LanguageSwitcher className="hidden sm:inline-flex" />
-          <Link href={href("/account")} className={cn(buttonVariants({ size: "lg" }), "h-10 rounded-lg px-4 text-xs font-bold")}>
-            {t.nav.account} ↗
+          <Link href={href(office ? "/admin" : "/account")} className={cn(buttonVariants({ size: "lg" }), "h-10 rounded-lg px-4 text-xs font-bold")}>
+            {office ? t.office.nav : t.nav.account} ↗
           </Link>
           {CLERK_ENABLED && <HeaderUser />}
           <Sheet>
