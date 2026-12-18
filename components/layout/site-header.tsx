@@ -12,27 +12,29 @@ import { buttonVariants } from "@/components/ui/button";
 import { Sheet, SheetClose, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
 
-function OfficeLink() {
-  return <UserButton />;
-}
-
-function HeaderUser() {
-  const { isSignedIn, isLoaded } = useAuth();
+/** Eén hoofdknop rechtsboven: inloggen (niet ingelogd), Mój Podatnik (klant) of Biuro (boekhouder). */
+function AuthAction() {
   const { t } = useLocale();
   const href = useHref();
-  if (!isLoaded) return null;
-  if (isSignedIn) return <OfficeLink />;
+  const { isLoaded, isSignedIn } = useAuth();
+  const office = useOffice();
+  const main = cn(buttonVariants({ size: "lg" }), "h-10 rounded-lg px-4 text-xs font-bold");
+
+  if (!isLoaded) return <span className="h-10 w-28" aria-hidden="true" />;
+  if (!isSignedIn) return <Link href={href("/sign-in")} className={main}>{t.nav.signIn}</Link>;
   return (
-    <Link href={href("/sign-in")} className={cn(buttonVariants({ variant: "outline", size: "lg" }), "h-10 rounded-lg px-4 text-xs font-bold")}>
-      {t.nav.signIn}
-    </Link>
+    <>
+      <Link href={href(office ? "/admin" : "/account")} className={main}>
+        {office ? t.office.nav : t.nav.account}
+      </Link>
+      <UserButton />
+    </>
   );
 }
 
 export function SiteHeader() {
   const { t } = useLocale();
   const href = useHref();
-  const office = useOffice();
   const links = [
     { to: "/category/podatki", label: t.nav.taxes },
     { to: "/category/dodatki", label: t.nav.benefits },
@@ -56,10 +58,11 @@ export function SiteHeader() {
         </nav>
         <div className="flex items-center gap-2">
           <LanguageSwitcher className="hidden sm:inline-flex" />
-          <Link href={href(office ? "/admin" : "/account")} className={cn(buttonVariants({ size: "lg" }), "h-10 rounded-lg px-4 text-xs font-bold")}>
-            {office ? t.office.nav : t.nav.account} ↗
-          </Link>
-          {CLERK_ENABLED && <HeaderUser />}
+          {CLERK_ENABLED ? (
+            <AuthAction />
+          ) : (
+            <Link href={href("/account")} className={cn(buttonVariants({ size: "lg" }), "h-10 rounded-lg px-4 text-xs font-bold")}>{t.nav.account}</Link>
+          )}
           <Sheet>
             <SheetTrigger className={cn(buttonVariants({ variant: "outline", size: "icon-lg" }), "size-10 lg:hidden")} aria-label={t.nav.menu}>
               <MenuIcon />
