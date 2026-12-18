@@ -14,7 +14,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { CLERK_ENABLED } from "@/lib/clerk-enabled";
 import { useOffice } from "@/lib/use-office";
 
-const ACTIVE = "h-10 rounded-lg font-semibold data-active:bg-navy data-active:font-bold data-active:text-white data-active:hover:bg-navy data-active:hover:text-white";
+const ACTIVE = "h-11 rounded-lg px-3 font-semibold text-foreground/80 data-active:bg-sidebar-accent data-active:font-bold data-active:text-navy data-active:shadow-[inset_3px_0_0_var(--brand-orange)] data-active:hover:bg-sidebar-accent data-active:hover:text-navy";
 const LABEL = "gap-2 text-[11px] font-extrabold tracking-[0.12em] text-navy uppercase before:size-2 before:rounded-full before:bg-brand-orange before:content-['']";
 
 type Item = { to: string; label: string; icon: ReactNode; active: boolean };
@@ -53,30 +53,30 @@ function AppSidebar() {
 
   return (
     <Sidebar collapsible="icon">
-      <SidebarHeader className="border-b px-4 py-4">
+      <SidebarHeader className="px-5 pt-6 pb-4">
         <Link href={href(office ? "/admin" : "/account")} aria-label="Podatnik.nl" className="block w-40 group-data-[collapsible=icon]:hidden">
           <Logo />
         </Link>
       </SidebarHeader>
-      <SidebarContent>
+      <SidebarContent className="gap-2 px-3 py-4">
         <SidebarGroup>
-          <SidebarGroupLabel className={LABEL}>{office ? t.office.nav : t.nav.account}</SidebarGroupLabel>
+          <SidebarGroupLabel className={LABEL + " mb-2 px-3"}>{office ? t.office.nav : t.nav.account}</SidebarGroupLabel>
           <SidebarGroupContent>
-            <SidebarMenu>{items.map(link)}</SidebarMenu>
+            <SidebarMenu className="gap-1.5">{items.map(link)}</SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
         {actions.length > 0 && (
           <SidebarGroup>
             <SidebarGroupContent>
-              <SidebarMenu>{actions.map(link)}</SidebarMenu>
+              <SidebarMenu className="gap-1.5">{actions.map(link)}</SidebarMenu>
             </SidebarGroupContent>
           </SidebarGroup>
         )}
       </SidebarContent>
-      <SidebarFooter>
-        <SidebarMenu>
+      <SidebarFooter className="gap-1 border-t px-3 py-4">
+        <SidebarMenu className="gap-1">
           <SidebarMenuItem>
-            <SidebarMenuButton tooltip={t.app.website} render={<Link href={href("/")} />} className="h-10 rounded-lg">
+            <SidebarMenuButton tooltip={t.app.website} render={<Link href={href("/")} />} className="h-11 rounded-lg px-3 text-foreground/70">
               <GlobeIcon />
               <span>{t.app.website}</span>
             </SidebarMenuButton>
@@ -84,13 +84,13 @@ function AppSidebar() {
           {CLERK_ENABLED && (
             <>
               <SidebarMenuItem>
-                <SidebarMenuButton tooltip={t.nav.settings} onClick={() => openUserProfile()} className="h-10 rounded-lg">
+                <SidebarMenuButton tooltip={t.nav.settings} onClick={() => openUserProfile()} className="h-11 rounded-lg px-3 text-foreground/70">
                   <SettingsIcon />
                   <span>{t.nav.settings}</span>
                 </SidebarMenuButton>
               </SidebarMenuItem>
               <SidebarMenuItem>
-                <SidebarMenuButton tooltip={t.nav.signOut} onClick={() => signOut({ redirectUrl: href("/") })} className="h-10 rounded-lg">
+                <SidebarMenuButton tooltip={t.nav.signOut} onClick={() => signOut({ redirectUrl: href("/") })} className="h-11 rounded-lg px-3 text-foreground/70">
                   <LogOutIcon />
                   <span className="truncate">{t.nav.signOut}{user?.primaryEmailAddress ? ` · ${user.primaryEmailAddress.emailAddress}` : ""}</span>
                 </SidebarMenuButton>
@@ -112,7 +112,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <AppSidebar />
         </Suspense>
         <SidebarInset>
-          <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b bg-background px-4">
+          <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b bg-background px-5">
             <SidebarTrigger aria-label="Menu" />
             <div className="ml-auto flex items-center gap-2">
               <LanguageSwitcher />
