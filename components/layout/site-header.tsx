@@ -1,6 +1,6 @@
 "use client";
 
-import { UserButton, useAuth } from "@clerk/nextjs";
+import { UserButton, useAuth, useUser } from "@clerk/nextjs";
 import { CLERK_ENABLED } from "@/lib/clerk-enabled";
 import Link from "next/link";
 import { MenuIcon } from "lucide-react";
@@ -11,12 +11,25 @@ import { buttonVariants } from "@/components/ui/button";
 import { Sheet, SheetClose, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
 
+function OfficeLink() {
+  const { user } = useUser();
+  const href = useHref();
+  return (
+    <>
+      {user?.publicMetadata?.role === "boekhouder" && (
+        <Link href={href("/admin")} className={cn(buttonVariants({ variant: "outline", size: "lg" }), "h-10 rounded-lg px-4 text-xs font-bold")}>Kantoor</Link>
+      )}
+      <UserButton />
+    </>
+  );
+}
+
 function HeaderUser() {
   const { isSignedIn, isLoaded } = useAuth();
   const { t } = useLocale();
   const href = useHref();
   if (!isLoaded) return null;
-  if (isSignedIn) return <UserButton />;
+  if (isSignedIn) return <OfficeLink />;
   return (
     <Link href={href("/sign-in")} className={cn(buttonVariants({ variant: "outline", size: "lg" }), "h-10 rounded-lg px-4 text-xs font-bold")}>
       {t.nav.signIn}
