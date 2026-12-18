@@ -103,11 +103,10 @@ export function ExactDemo() {
   }
 
   // Waar staat de cursor?
-  let offset = 0;
-  const progress = TYPED.map((f) => {
+  const progress = TYPED.map((f, i) => {
+    const offset = TYPED.slice(0, i).reduce((n, g) => n + g.value.length, 0);
     const n = Math.max(0, Math.min(f.value.length, typed - offset));
     const active = phase === 3 && typed >= offset && typed < offset + f.value.length;
-    offset += f.value.length;
     return { ...f, text: f.value.slice(0, n), done: n === f.value.length, active };
   });
   const current = progress.find((f) => f.active);
