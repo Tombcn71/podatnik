@@ -1,7 +1,6 @@
 "use client";
 
-import { useClerk, useUser } from "@clerk/nextjs";
-import { FilePlusIcon, FolderIcon, GlobeIcon, HandCoinsIcon, LayoutDashboardIcon, LogOutIcon, SettingsIcon } from "lucide-react";
+import { FilePlusIcon, FolderIcon, HandCoinsIcon, LayoutDashboardIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
@@ -9,7 +8,7 @@ import { Logo } from "@/components/brand/logo";
 import { LanguageSwitcher } from "@/components/layout/language-switcher";
 import { UserMenu } from "@/components/layout/user-menu";
 import { useHref, useLocale } from "@/components/providers/locale-provider";
-import { Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarGroupContent, SidebarGroupLabel, SidebarHeader, SidebarInset, SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarProvider, SidebarRail, SidebarTrigger } from "@/components/ui/sidebar";
+import { Sidebar, SidebarContent, SidebarGroup, SidebarGroupContent, SidebarGroupLabel, SidebarHeader, SidebarInset, SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarProvider, SidebarRail, SidebarTrigger } from "@/components/ui/sidebar";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { CLERK_ENABLED } from "@/lib/clerk-enabled";
 import { useOffice } from "@/lib/use-office";
@@ -25,8 +24,6 @@ function AppSidebar() {
   const office = useOffice();
   const pathname = usePathname() || "/";
   const tab = useSearchParams().get("tab");
-  const { openUserProfile, signOut } = useClerk();
-  const { user } = useUser();
   const isHere = (to: string) => pathname === href(to) || pathname.startsWith(`${href(to)}/`);
 
   const items: Item[] = office
@@ -73,32 +70,6 @@ function AppSidebar() {
           </SidebarGroup>
         )}
       </SidebarContent>
-      <SidebarFooter className="gap-1 border-t px-3 py-4">
-        <SidebarMenu className="gap-1">
-          <SidebarMenuItem>
-            <SidebarMenuButton tooltip={t.app.website} render={<Link href={href("/")} />} className="h-11 rounded-lg px-3 text-foreground/70">
-              <GlobeIcon />
-              <span>{t.app.website}</span>
-            </SidebarMenuButton>
-          </SidebarMenuItem>
-          {CLERK_ENABLED && (
-            <>
-              <SidebarMenuItem>
-                <SidebarMenuButton tooltip={t.nav.settings} onClick={() => openUserProfile()} className="h-11 rounded-lg px-3 text-foreground/70">
-                  <SettingsIcon />
-                  <span>{t.nav.settings}</span>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
-              <SidebarMenuItem>
-                <SidebarMenuButton tooltip={t.nav.signOut} onClick={() => signOut({ redirectUrl: href("/") })} className="h-11 rounded-lg px-3 text-foreground/70">
-                  <LogOutIcon />
-                  <span className="truncate">{t.nav.signOut}{user?.primaryEmailAddress ? ` · ${user.primaryEmailAddress.emailAddress}` : ""}</span>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
-            </>
-          )}
-        </SidebarMenu>
-      </SidebarFooter>
       <SidebarRail />
     </Sidebar>
   );

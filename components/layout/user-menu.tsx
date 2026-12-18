@@ -1,7 +1,7 @@
 "use client";
 
 import { useClerk, useUser } from "@clerk/nextjs";
-import { BriefcaseIcon, LogOutIcon, SettingsIcon, UserIcon } from "lucide-react";
+import { BriefcaseIcon, GlobeIcon, LogOutIcon, SettingsIcon, UserIcon } from "lucide-react";
 import Link from "next/link";
 import { useHref, useLocale } from "@/components/providers/locale-provider";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -35,6 +35,10 @@ export function UserMenu() {
         <DropdownMenuItem render={<Link href={href(office ? "/admin" : "/account")} />} className="py-2">
           {office ? <BriefcaseIcon /> : <UserIcon />}
           {office ? t.office.nav : t.nav.account}
+        </DropdownMenuItem>
+        <DropdownMenuItem render={<Link href={href("/")} />} className="py-2">
+          <GlobeIcon />
+          {t.app.website}
         </DropdownMenuItem>
         <DropdownMenuItem onClick={() => openUserProfile()} className="py-2">
           <SettingsIcon />
