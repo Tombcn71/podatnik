@@ -90,3 +90,11 @@ export const regelingen = pgTable("regelingen", {
   status: text("status").notNull().default("concept"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
+
+/** Koppelingen per kantoor (Exact, Taskovsky). De configuratie staat versleuteld opgeslagen. */
+export const integrations = pgTable("integrations", {
+  key: text("key").primaryKey(), // "exact" | "taskovsky"
+  configEncrypted: text("config_encrypted").notNull(),
+  updatedBy: text("updated_by"),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
