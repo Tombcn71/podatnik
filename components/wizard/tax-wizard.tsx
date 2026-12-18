@@ -47,7 +47,7 @@ export function TaxWizard() {
     if (signedIn === false && step > 0) setStep(0);
   }, [signedIn, step]);
   const v = {
-    year: "2025", residence: x.residenceOptions[0], name: x.profileDefault, income: "42000", withheld: "8000",
+    year: "2025", residence: x.residenceOptions[0], name: x.profileDefault, income: "", withheld: "",
     partner: x.yesNo[0], foreign: x.yesNo[0], home: x.yesNo[0], extra: x.extraOptions[0], files: "",
     ...demo.tax,
   };

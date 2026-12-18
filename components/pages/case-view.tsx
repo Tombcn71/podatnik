@@ -1,7 +1,7 @@
 "use client";
 
 import { useLocale } from "@/components/providers/locale-provider";
-import { Crumb, DemoNotice, LinkButton, Page } from "@/components/shared";
+import { Crumb, LinkButton, Page } from "@/components/shared";
 import { describeCase } from "@/lib/case-text";
 import type { CaseItem } from "@/lib/queries";
 
@@ -23,7 +23,6 @@ export function CaseView({ item }: { item: CaseItem }) {
             ))}
           </ul>
         )}
-        <DemoNotice />
         <LinkButton to="/account?tab=cases" variant="outline">{t.case.back}</LinkButton>
       </div>
     </Page>

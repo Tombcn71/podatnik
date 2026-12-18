@@ -1,7 +1,7 @@
 "use client";
 
 import { useLocale } from "@/components/providers/locale-provider";
-import { Accent, ArticleCard, Crumb, DemoNotice, Eyebrow, LinkButton, Page } from "@/components/shared";
+import { Accent, ArticleCard, Crumb, Eyebrow, LinkButton, Page } from "@/components/shared";
 import type { CategoryId } from "@/lib/categories";
 
 export function CategoryView({ id }: { id: CategoryId }) {
@@ -27,7 +27,6 @@ export function CategoryView({ id }: { id: CategoryId }) {
       <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
         {articles.map((a) => <ArticleCard key={a.slug} slug={a.slug} />)}
       </div>
-      <DemoNotice />
     </Page>
   );
 }

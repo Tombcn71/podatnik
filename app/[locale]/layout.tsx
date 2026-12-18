@@ -42,7 +42,6 @@ export default async function LocaleLayout({ children, params }: { children: Rea
       <body className="flex min-h-full flex-col">
         <LocaleProvider locale={locale} dictionary={dictionary}>
           <DemoProvider>
-            <div className="border-b bg-muted px-3 py-2 text-center text-[11px] font-semibold tracking-wide text-muted-foreground">{dictionary.demoBar}</div>
             <SiteHeader />
             <main className="flex-1">{children}</main>
             <SiteFooter />

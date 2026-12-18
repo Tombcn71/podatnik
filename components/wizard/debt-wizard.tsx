@@ -35,7 +35,7 @@ export function DebtWizard() {
     setRestored(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  const v = { kind: x.kindOptions[0], amount: "3600", reference: "DEMO-2026", months: "12", ...demo.debt };
+  const v = { kind: x.kindOptions[0], amount: "", reference: "", months: "12", ...demo.debt };
   const months = Math.max(1, Number(v.months) || 12);
   const amount = Number(v.amount);
   const set = (k: string, value: string) => {

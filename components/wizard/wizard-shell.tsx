@@ -2,7 +2,7 @@
 
 import type { FormEvent, ReactNode } from "react";
 import { useLocale } from "@/components/providers/locale-provider";
-import { Accent, Crumb, DemoNotice, Eyebrow } from "@/components/shared";
+import { Accent, Crumb, Eyebrow } from "@/components/shared";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Page } from "@/components/shared";
@@ -48,7 +48,6 @@ export function WizardShell({ title, steps, step, saveLabel, error, onBack, onSu
           </Button>
         </div>
       </form>
-      <DemoNotice />
     </Page>
   );
 }

@@ -27,11 +27,6 @@ export function Accent() {
   return <span className="text-brand-orange">.</span>;
 }
 
-export function DemoNotice() {
-  const { t } = useLocale();
-  return <div className="my-5 border-l-[3px] border-brand-orange bg-muted px-4 py-3.5 text-xs text-muted-foreground">{t.common.demoNotice}</div>;
-}
-
 export function Crumb({ label, parentTo = "/" }: { label: string; parentTo?: string }) {
   const { t } = useLocale();
   const href = useHref();

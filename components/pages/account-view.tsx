@@ -15,8 +15,8 @@ import { describeCase } from "@/lib/case-text";
 import type { CaseItem } from "@/lib/queries";
 import { cn } from "@/lib/utils";
 
-type Tab = "overview" | "cases" | "docs" | "settings";
-const TABS: Tab[] = ["overview", "cases", "docs", "settings"];
+type Tab = "overview" | "cases" | "settings";
+const TABS: Tab[] = ["overview", "cases", "settings"];
 
 function LogoutButton({ label, to }: { label: string; to: string }) {
   const { signOut } = useClerk();
@@ -75,8 +75,8 @@ export function AccountView({ items }: { items: CaseItem[] }) {
             <>
               <h2 className="text-2xl font-extrabold">{a.overviewTitle}</h2>
               <p className="text-muted-foreground">{a.overviewText}</p>
-              <div className="my-5 grid gap-3 sm:grid-cols-3">
-                {([[a.statCases, items.length], [a.statDocs, demo.files.length], [a.statDrafts, Object.values(demo.drafts).filter(Boolean).length]] as const).map(([label, n]) => (
+              <div className="my-5 grid gap-3 sm:grid-cols-2">
+                {([[a.statCases, items.length], [a.statDrafts, Object.values(demo.drafts).filter(Boolean).length]] as const).map(([label, n]) => (
                   <div key={label} className="rounded-lg bg-muted p-4"><p className="text-xs text-muted-foreground">{label}</p><b className="text-2xl">{n}</b></div>
                 ))}
               </div>
@@ -86,18 +86,6 @@ export function AccountView({ items }: { items: CaseItem[] }) {
             </>
           )}
           {tab === "cases" && (<><h2 className="text-2xl font-extrabold">{a.casesTitle}</h2>{caseList}</>)}
-          {tab === "docs" && (
-            <>
-              <h2 className="text-2xl font-extrabold">{a.docsTitle}</h2>
-              <p className="text-muted-foreground">{a.docsText}</p>
-              <div className="mt-4 rounded-[10px] border border-dashed border-input p-5">
-                <Input type="file" multiple accept=".pdf,.png,.jpg,.jpeg" aria-label={a.docsTitle} className="h-auto py-2" onChange={(e) => demo.addFiles(Array.from(e.target.files ?? []).map((f) => f.name))} />
-              </div>
-              {demo.files.map((f, i) => (
-                <div key={`${f}-${i}`} className="flex items-center justify-between gap-3 border-b py-4 last:border-0"><span className="break-all">{f}</span><Badge variant="secondary">{a.docsLocal}</Badge></div>
-              ))}
-            </>
-          )}
           {tab === "settings" && (
             <>
               <h2 className="text-2xl font-extrabold">{a.settingsTitle}</h2>
