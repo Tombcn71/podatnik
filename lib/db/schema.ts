@@ -1,0 +1,74 @@
+import { integer, jsonb, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+
+/** Gebruikers: het id is het Clerk-gebruikers-id. Rol: "klant" of "boekhouder". */
+export const users = pgTable("users", {
+  id: text("id").primaryKey(),
+  role: text("role").notNull().default("klant"),
+  email: text("email"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** Eén aangifte per klant per jaar. Het BSN staat versleuteld; bsn_hash dient alleen om op te zoeken. */
+export const dossiers = pgTable(
+  "dossiers",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id").notNull().references(() => users.id),
+    jaar: integer("jaar").notNull(),
+    status: text("status").notNull().default("upload"), // upload | controle | klaar | ingediend | uitbetaald
+    bsnEncrypted: text("bsn_encrypted"),
+    bsnHash: text("bsn_hash"),
+    voorletters: text("voorletters"),
+    achternaam: text("achternaam"),
+    geboortedatum: text("geboortedatum"),
+    straat: text("straat"),
+    huisnummer: text("huisnummer"),
+    postcode: text("postcode"),
+    plaats: text("plaats"),
+    teruggave: integer("teruggave").notNull().default(0),
+    handmatig: text("handmatig").notNull().default(""),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("dossiers_user_jaar").on(t.userId, t.jaar), uniqueIndex("dossiers_bsn_jaar").on(t.bsnHash, t.jaar)],
+);
+
+export const jaaropgaven = pgTable("jaaropgaven", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  dossierId: uuid("dossier_id").notNull().references(() => dossiers.id, { onDelete: "cascade" }),
+  werkgever: text("werkgever").notNull(),
+  loon: integer("loon").notNull(),
+  loonheffing: integer("loonheffing").notNull(),
+  periode: text("periode"),
+  /** Verwijzing naar het bestand in de privé opslag (nooit een openbare link). */
+  fileKey: text("file_key"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const kinderen = pgTable("kinderen", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  dossierId: uuid("dossier_id").notNull().references(() => dossiers.id, { onDelete: "cascade" }),
+  naam: text("naam").notNull(),
+  geboortedatum: text("geboortedatum"),
+});
+
+/** Persoonlijke sleutels voor de Chrome-extensie. Alleen de hash staat hier; intrekken = revoked_at zetten. */
+export const extensionKeys = pgTable("extension_keys", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  userId: text("user_id").notNull().references(() => users.id),
+  name: text("name").notNull(),
+  keyHash: text("key_hash").notNull().unique(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  lastUsedAt: timestamp("last_used_at", { withTimezone: true }),
+  revokedAt: timestamp("revoked_at", { withTimezone: true }),
+});
+
+/** Wie heeft wat bekeken of gewijzigd. */
+export const auditLog = pgTable("audit_log", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  userId: text("user_id"),
+  action: text("action").notNull(),
+  dossierId: uuid("dossier_id"),
+  meta: jsonb("meta"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
