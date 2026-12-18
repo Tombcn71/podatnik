@@ -14,6 +14,9 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { CLERK_ENABLED } from "@/lib/clerk-enabled";
 import { useOffice } from "@/lib/use-office";
 
+const ACTIVE = "h-10 rounded-lg font-semibold data-active:bg-navy data-active:font-bold data-active:text-white data-active:hover:bg-navy data-active:hover:text-white";
+const LABEL = "gap-2 text-[11px] font-extrabold tracking-[0.12em] text-navy uppercase before:size-2 before:rounded-full before:bg-brand-orange before:content-['']";
+
 type Item = { to: string; label: string; icon: ReactNode; active: boolean };
 
 function AppSidebar() {
@@ -41,7 +44,7 @@ function AppSidebar() {
 
   const link = (i: Item) => (
     <SidebarMenuItem key={i.to}>
-      <SidebarMenuButton isActive={i.active} tooltip={i.label} render={<Link href={href(i.to)} />}>
+      <SidebarMenuButton isActive={i.active} tooltip={i.label} render={<Link href={href(i.to)} />} className={ACTIVE}>
         {i.icon}
         <span>{i.label}</span>
       </SidebarMenuButton>
@@ -50,14 +53,14 @@ function AppSidebar() {
 
   return (
     <Sidebar collapsible="icon">
-      <SidebarHeader>
-        <Link href={href(office ? "/admin" : "/account")} aria-label="Podatnik.nl" className="block w-36 px-2 py-2 group-data-[collapsible=icon]:hidden">
+      <SidebarHeader className="border-b px-4 py-4">
+        <Link href={href(office ? "/admin" : "/account")} aria-label="Podatnik.nl" className="block w-40 group-data-[collapsible=icon]:hidden">
           <Logo />
         </Link>
       </SidebarHeader>
       <SidebarContent>
         <SidebarGroup>
-          <SidebarGroupLabel>{office ? t.office.nav : t.nav.account}</SidebarGroupLabel>
+          <SidebarGroupLabel className={LABEL}>{office ? t.office.nav : t.nav.account}</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>{items.map(link)}</SidebarMenu>
           </SidebarGroupContent>
@@ -73,7 +76,7 @@ function AppSidebar() {
       <SidebarFooter>
         <SidebarMenu>
           <SidebarMenuItem>
-            <SidebarMenuButton tooltip={t.app.website} render={<Link href={href("/")} />}>
+            <SidebarMenuButton tooltip={t.app.website} render={<Link href={href("/")} />} className="h-10 rounded-lg">
               <GlobeIcon />
               <span>{t.app.website}</span>
             </SidebarMenuButton>
@@ -81,13 +84,13 @@ function AppSidebar() {
           {CLERK_ENABLED && (
             <>
               <SidebarMenuItem>
-                <SidebarMenuButton tooltip={t.nav.settings} onClick={() => openUserProfile()}>
+                <SidebarMenuButton tooltip={t.nav.settings} onClick={() => openUserProfile()} className="h-10 rounded-lg">
                   <SettingsIcon />
                   <span>{t.nav.settings}</span>
                 </SidebarMenuButton>
               </SidebarMenuItem>
               <SidebarMenuItem>
-                <SidebarMenuButton tooltip={t.nav.signOut} onClick={() => signOut({ redirectUrl: href("/") })}>
+                <SidebarMenuButton tooltip={t.nav.signOut} onClick={() => signOut({ redirectUrl: href("/") })} className="h-10 rounded-lg">
                   <LogOutIcon />
                   <span className="truncate">{t.nav.signOut}{user?.primaryEmailAddress ? ` · ${user.primaryEmailAddress.emailAddress}` : ""}</span>
                 </SidebarMenuButton>
