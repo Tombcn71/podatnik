@@ -1,5 +1,6 @@
 "use client";
 
+import { upload } from "@vercel/blob/client";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { BrandIcon } from "@/components/brand/icons";
@@ -14,6 +15,8 @@ import { Field, SummaryRow, WizardShell } from "@/components/wizard/wizard-shell
 import { clearDraft, loadDraft, saveDraft } from "@/lib/draft-storage";
 import { euro } from "@/lib/format";
 import { useSignedIn } from "@/lib/use-signed-in";
+import { useUserId } from "@/lib/use-user-id";
+import { safeName, UPLOAD_MAX_BYTES, UPLOAD_TYPES, type UploadedFile } from "@/lib/upload";
 import { format } from "@/lib/i18n/dictionaries";
 
 export function TaxWizard() {
@@ -25,6 +28,9 @@ export function TaxWizard() {
   const [step, setStep] = useState(0);
   const [confirmed, setConfirmed] = useState(false);
   const signedIn = useSignedIn();
+  const userId = useUserId();
+  const [uploading, setUploading] = useState(false);
+  const [uploadError, setUploadError] = useState(false);
   const [restored, setRestored] = useState(false);
   // Na het inloggen verder waar de gebruiker was (concept staat alleen in de browser).
   useEffect(() => {
@@ -42,9 +48,33 @@ export function TaxWizard() {
   }, [signedIn, step]);
   const v = {
     year: "2025", residence: x.residenceOptions[0], name: x.profileDefault, income: "42000", withheld: "8000",
-    partner: x.yesNo[0], foreign: x.yesNo[0], home: x.yesNo[0], extra: x.extraOptions[0], filename: "",
+    partner: x.yesNo[0], foreign: x.yesNo[0], home: x.yesNo[0], extra: x.extraOptions[0], files: "",
     ...demo.tax,
   };
+  const files: UploadedFile[] = (() => {
+    try {
+      return JSON.parse(v.files || "[]");
+    } catch {
+      return [];
+    }
+  })();
+  async function onFiles(list: FileList | null) {
+    if (!list?.length || !userId) return;
+    setUploadError(false);
+    setUploading(true);
+    let next = files;
+    for (const f of Array.from(list)) {
+      if (!UPLOAD_TYPES.includes(f.type) || f.size > UPLOAD_MAX_BYTES) { setUploadError(true); continue; }
+      try {
+        const r = await upload(`jaaropgaven/${userId}/${safeName(f.name)}`, f, { access: "private", handleUploadUrl: "/api/upload" });
+        next = [...next, { pathname: r.pathname, name: f.name, size: f.size, type: f.type }];
+      } catch {
+        setUploadError(true);
+      }
+    }
+    set("files", JSON.stringify(next));
+    setUploading(false);
+  }
   const set = (k: string, value: string) => {
     demo.setTax({ ...v, [k]: value });
     demo.setDraft("tax", true);
@@ -118,20 +148,20 @@ export function TaxWizard() {
           <div className="mt-5 rounded-[10px] border border-dashed border-input p-6 text-center">
             <BrandIcon name="scan" className="mx-auto mb-2 size-8" />
             <label htmlFor="upload" className="block font-bold">{x.upload}</label>
-            <Input
-              id="upload"
-              type="file"
-              accept=".pdf,.jpg,.jpeg,.png"
-              className="mt-3 h-auto py-2"
-              onChange={(e) => {
-                const f = e.target.files?.[0];
-                if (!f) return;
-                set("filename", f.name);
-                demo.addFiles([f.name]);
-              }}
-            />
-            <small className="mt-2 block text-muted-foreground">{v.filename || x.uploadHint}</small>
+            <Input id="upload" type="file" multiple accept=".pdf,.jpg,.jpeg,.png,.heic" disabled={uploading || !userId} className="mt-3 h-auto py-2" onChange={(e) => { void onFiles(e.target.files); e.target.value = ""; }} />
+            <small className="mt-2 block text-muted-foreground" role="status">{uploading ? x.uploading : x.uploadHint}</small>
+            {uploadError && <small role="alert" className="mt-1 block font-semibold text-destructive">{x.uploadError}</small>}
           </div>
+          {files.length > 0 && (
+            <ul className="mt-4 divide-y rounded-lg border text-sm" aria-label={x.filesTitle}>
+              {files.map((f) => (
+                <li key={f.pathname} className="flex items-center justify-between gap-3 px-3 py-2.5">
+                  <span className="min-w-0 break-all">{f.name}</span>
+                  <button type="button" className="shrink-0 text-xs font-bold underline" onClick={() => set("files", JSON.stringify(files.filter((x2) => x2.pathname !== f.pathname)))}>{x.removeFile}</button>
+                </li>
+              ))}
+            </ul>
+          )}
         </>
       )}
       {step === 2 && (

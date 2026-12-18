@@ -38,10 +38,14 @@ export const dossiers = pgTable(
 export const jaaropgaven = pgTable("jaaropgaven", {
   id: uuid("id").primaryKey().defaultRandom(),
   dossierId: uuid("dossier_id").notNull().references(() => dossiers.id, { onDelete: "cascade" }),
-  werkgever: text("werkgever").notNull(),
-  loon: integer("loon").notNull(),
-  loonheffing: integer("loonheffing").notNull(),
+  /** Leeg zolang het bestand nog niet is uitgelezen. */
+  werkgever: text("werkgever"),
+  loon: integer("loon"),
+  loonheffing: integer("loonheffing"),
   periode: text("periode"),
+  bestandsnaam: text("bestandsnaam"),
+  contentType: text("content_type"),
+  grootte: integer("grootte"),
   /** Verwijzing naar het bestand in de privé opslag (nooit een openbare link). */
   fileKey: text("file_key"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
