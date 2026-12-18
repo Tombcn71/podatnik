@@ -13,11 +13,12 @@ import { cn } from "@/lib/utils";
 
 function OfficeLink() {
   const { user } = useUser();
+  const { t } = useLocale();
   const href = useHref();
   return (
     <>
       {user?.publicMetadata?.role === "boekhouder" && (
-        <Link href={href("/admin")} className={cn(buttonVariants({ variant: "outline", size: "lg" }), "h-10 rounded-lg px-4 text-xs font-bold")}>Kantoor</Link>
+        <Link href={href("/admin")} className={cn(buttonVariants({ variant: "outline", size: "lg" }), "h-10 rounded-lg px-4 text-xs font-bold")}>{t.office.nav}</Link>
       )}
       <UserButton />
     </>

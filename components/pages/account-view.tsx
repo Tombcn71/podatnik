@@ -41,7 +41,7 @@ export function AccountView({ items }: { items: CaseItem[] }) {
           <div key={item.id} className="flex flex-col items-start justify-between gap-3 border-b py-4 last:border-0 sm:flex-row sm:items-center">
             <div><b>{c.title}</b><p className="text-sm text-muted-foreground">{c.note}</p></div>
             <div className="flex items-center gap-3">
-              <Badge variant="secondary">{item.status}</Badge>
+              <Badge variant="secondary">{t.statuses[item.status] ?? item.status}</Badge>
               <Link href={href(`/case/${item.id}`)} className={cn(buttonVariants({ variant: "outline", size: "sm" }), "h-9 px-3 font-bold")}>{t.common.open}</Link>
             </div>
           </div>
