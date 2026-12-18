@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronDownIcon, FilePlusIcon, FileTextIcon, FolderIcon, HandCoinsIcon, HistoryIcon, LayoutDashboardIcon, PlayCircleIcon, PlugIcon, SettingsIcon, UsersIcon } from "lucide-react";
+import { ChevronDownIcon, FilePlusIcon, FolderIcon, LayoutDashboardIcon, PlugIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
@@ -8,9 +8,10 @@ import { Logo } from "@/components/brand/logo";
 import { LanguageSwitcher } from "@/components/layout/language-switcher";
 import { UserMenu } from "@/components/layout/user-menu";
 import { useHref, useLocale } from "@/components/providers/locale-provider";
-import { useEffect } from "react";
-import { Sidebar, SidebarContent, SidebarGroup, SidebarGroupContent, SidebarGroupLabel, SidebarHeader, SidebarInset, SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarProvider, SidebarRail, SidebarTrigger, useSidebar } from "@/components/ui/sidebar";
+import { Sidebar, SidebarContent, SidebarGroup, SidebarGroupContent, SidebarGroupLabel, SidebarHeader, SidebarInset, SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarProvider, SidebarRail, SidebarTrigger } from "@/components/ui/sidebar";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { buttonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { CLERK_ENABLED } from "@/lib/clerk-enabled";
 import { useOffice } from "@/lib/use-office";
@@ -36,18 +37,7 @@ function AppSidebar() {
           items: [
             { to: "/admin", label: m.overview, icon: <LayoutDashboardIcon />, active: here("/admin", true) },
             { to: "/admin/dossiers", label: m.dossiers, icon: <FolderIcon />, active: here("/admin/dossiers") },
-            { to: "/admin/clients", label: m.clients, icon: <UsersIcon />, active: here("/admin/clients") },
-            { to: "/admin/documents", label: m.documents, icon: <FileTextIcon />, active: here("/admin/documents") },
-            { to: "/admin/requests", label: m.requests, icon: <HandCoinsIcon />, active: here("/admin/requests") },
-            { to: "/admin/demo", label: m.demo, icon: <PlayCircleIcon />, active: here("/admin/demo") },
-          ],
-        },
-        {
-          label: m.groupAdmin,
-          items: [
             { to: "/admin/connections", label: m.connections, icon: <PlugIcon />, active: here("/admin/connections") },
-            { to: "/admin/log", label: m.log, icon: <HistoryIcon />, active: here("/admin/log") },
-            { to: "/settings", label: m.settings, icon: <SettingsIcon />, active: here("/settings") },
           ],
         },
       ]
@@ -57,14 +47,7 @@ function AppSidebar() {
           items: [
             { to: "/account", label: t.account.tabs.overview, icon: <LayoutDashboardIcon />, active: here("/account", true) && tab !== "cases" },
             { to: "/account?tab=cases", label: t.account.tabs.cases, icon: <FolderIcon />, active: here("/account", true) && tab === "cases" },
-          ],
-        },
-        {
-          label: t.nav.guides,
-          items: [
             { to: "/tax", label: t.account.newTax, icon: <FilePlusIcon />, active: here("/tax") },
-            { to: "/debt", label: t.account.newDebt, icon: <HandCoinsIcon />, active: here("/debt") },
-            { to: "/settings", label: m.settings, icon: <SettingsIcon />, active: here("/settings") },
           ],
         },
       ];
@@ -107,22 +90,13 @@ function AppSidebar() {
   );
 }
 
-/** Grote formulieren (zoals de demo) krijgen de volle breedte: de zijbalk klapt dan in. */
-function AutoCollapse() {
-  const pathname = usePathname() || "";
-  const { setOpen } = useSidebar();
-  const wide = pathname.endsWith("/admin/demo");
-  useEffect(() => {
-    if (wide) setOpen(false);
-  }, [wide, setOpen]);
-  return null;
-}
-
 export function AppShell({ children }: { children: ReactNode }) {
+  const { t } = useLocale();
+  const href = useHref();
+  const office = useOffice();
   return (
     <TooltipProvider>
       <SidebarProvider>
-        <AutoCollapse />
         <Suspense>
           <AppSidebar />
         </Suspense>
@@ -131,7 +105,13 @@ export function AppShell({ children }: { children: ReactNode }) {
             <SidebarTrigger aria-label="Menu" />
             <div className="ml-auto flex items-center gap-2">
               <LanguageSwitcher />
-              {CLERK_ENABLED && <UserMenu />}
+              {CLERK_ENABLED ? (
+                <UserMenu />
+              ) : (
+                <Link href={href(office ? "/account" : "/admin")} className={cn(buttonVariants({ variant: "outline" }), "h-9 rounded-lg px-4 text-xs font-bold")}>
+                  {office ? t.nav.account : t.office.nav}
+                </Link>
+              )}
             </div>
           </header>
           <div className="flex-1">{children}</div>

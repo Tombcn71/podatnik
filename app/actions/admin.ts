@@ -11,7 +11,7 @@ export type Status = (typeof STATUSSEN)[number];
 
 /** Status van een dossier wijzigen. Alleen boekhouders. */
 export async function setDossierStatus(dossierId: string, status: Status) {
-  const user = await ensureUser();
+  const user = await ensureUser("boekhouder");
   if (!user || user.role !== "boekhouder") return { ok: false as const };
   if (!STATUSSEN.includes(status) || !/^[0-9a-f-]{36}$/i.test(dossierId)) return { ok: false as const };
   await db.update(dossiers).set({ status, updatedAt: new Date() }).where(eq(dossiers.id, dossierId));

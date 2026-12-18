@@ -69,7 +69,10 @@ export function SiteHeader() {
           {CLERK_ENABLED ? (
             <AuthAction />
           ) : (
-            <Link href={href("/account")} className={cn(buttonVariants({ size: "lg" }), "h-10 rounded-lg px-4 text-xs font-bold")}>{t.nav.account}</Link>
+            <>
+              <Link href={href("/account")} className={cn(buttonVariants({ size: "lg" }), "h-10 rounded-lg px-4 text-xs font-bold")}>{t.nav.account}</Link>
+              <Link href={href("/admin")} className={cn(buttonVariants({ variant: "outline", size: "lg" }), "h-10 rounded-lg px-4 text-xs font-bold")}>{t.office.nav}</Link>
+            </>
           )}
           <Sheet>
             <SheetTrigger className={cn(buttonVariants({ variant: "outline", size: "icon-lg" }), "size-10 lg:hidden")} aria-label={t.nav.menu}>

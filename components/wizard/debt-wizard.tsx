@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { saveDebtRequest } from "@/app/actions/dossiers";
-import { CLERK_ENABLED } from "@/lib/clerk-enabled";
+import { HAS_ACCOUNTS } from "@/lib/clerk-enabled";
 import { useDemo } from "@/components/providers/demo-provider";
 import { useHref, useLocale } from "@/components/providers/locale-provider";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -56,7 +56,7 @@ export function DebtWizard() {
       return router.push(`${href("/sign-up")}?redirect_url=${encodeURIComponent(href("/debt"))}`);
     }
     setSaveError(false);
-    if (CLERK_ENABLED) {
+    if (HAS_ACCOUNTS) {
       const r = await saveDebtRequest(v);
       if (!r.ok) {
         if (r.error === "auth") return router.push(`${href("/sign-in")}?redirect_url=${encodeURIComponent(href("/debt"))}`);

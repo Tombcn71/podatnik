@@ -8,7 +8,7 @@ import { auditLog, dossiers, jaaropgaven } from "@/lib/db/schema";
 /** Opent een jaaropgaaf uit de privé opslag. Alleen de eigenaar of een boekhouder; nooit via een openbare link. */
 export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const user = await ensureUser();
+  const user = await ensureUser("boekhouder");
   if (!user) return new NextResponse("Niet ingelogd", { status: 401 });
   if (!/^[0-9a-f-]{36}$/i.test(id)) return new NextResponse("Niet gevonden", { status: 404 });
 

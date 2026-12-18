@@ -9,7 +9,7 @@ import { db } from "@/lib/db";
 import { auditLog, extensionKeys, integrations } from "@/lib/db/schema";
 
 async function office() {
-  const user = await ensureUser();
+  const user = await ensureUser("boekhouder");
   return user && user.role === "boekhouder" ? user : null;
 }
 const text = (v: unknown, max = 300) => String(v ?? "").trim().slice(0, max);
