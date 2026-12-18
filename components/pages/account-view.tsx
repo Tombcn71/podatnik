@@ -11,6 +11,8 @@ import { Accent, Crumb, LinkButton, Page } from "@/components/shared";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { describeCase } from "@/lib/case-text";
+import type { CaseItem } from "@/lib/queries";
 import { cn } from "@/lib/utils";
 
 type Tab = "overview" | "cases" | "docs" | "settings";
@@ -23,8 +25,8 @@ function LogoutButton({ label, to }: { label: string; to: string }) {
   );
 }
 
-export function AccountView() {
-  const { t } = useLocale();
+export function AccountView({ items }: { items: CaseItem[] }) {
+  const { t, locale } = useLocale();
   const a = t.account;
   const href = useHref();
   const demo = useDemo();
@@ -34,16 +36,16 @@ export function AccountView() {
 
   const caseList = (
     <>
-      {demo.cases.length ? (
-        demo.cases.map((c, i) => (
-          <div key={i} className="flex flex-col items-start justify-between gap-3 border-b py-4 last:border-0 sm:flex-row sm:items-center">
+      {items.length ? (
+        items.map((item) => { const c = describeCase(item, t, locale); return (
+          <div key={item.id} className="flex flex-col items-start justify-between gap-3 border-b py-4 last:border-0 sm:flex-row sm:items-center">
             <div><b>{c.title}</b><p className="text-sm text-muted-foreground">{c.note}</p></div>
             <div className="flex items-center gap-3">
-              <Badge variant="secondary">{a.demoSave}</Badge>
-              <Link href={href(`/case/${i}`)} className={cn(buttonVariants({ variant: "outline", size: "sm" }), "h-9 px-3 font-bold")}>{t.common.open}</Link>
+              <Badge variant="secondary">{item.status}</Badge>
+              <Link href={href(`/case/${item.id}`)} className={cn(buttonVariants({ variant: "outline", size: "sm" }), "h-9 px-3 font-bold")}>{t.common.open}</Link>
             </div>
           </div>
-        ))
+        ); })
       ) : (
         <p className="mt-3 rounded-lg bg-muted p-5">{a.noCases}</p>
       )}
@@ -74,7 +76,7 @@ export function AccountView() {
               <h2 className="text-2xl font-extrabold">{a.overviewTitle}</h2>
               <p className="text-muted-foreground">{a.overviewText}</p>
               <div className="my-5 grid gap-3 sm:grid-cols-3">
-                {([[a.statCases, demo.cases.length], [a.statDocs, demo.files.length], [a.statDrafts, Object.values(demo.drafts).filter(Boolean).length]] as const).map(([label, n]) => (
+                {([[a.statCases, items.length], [a.statDocs, demo.files.length], [a.statDrafts, Object.values(demo.drafts).filter(Boolean).length]] as const).map(([label, n]) => (
                   <div key={label} className="rounded-lg bg-muted p-4"><p className="text-xs text-muted-foreground">{label}</p><b className="text-2xl">{n}</b></div>
                 ))}
               </div>

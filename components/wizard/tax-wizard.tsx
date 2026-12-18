@@ -3,6 +3,8 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { BrandIcon } from "@/components/brand/icons";
+import { saveTaxDossier } from "@/app/actions/dossiers";
+import { CLERK_ENABLED } from "@/lib/clerk-enabled";
 import { useDemo } from "@/components/providers/demo-provider";
 import { useHref, useLocale } from "@/components/providers/locale-provider";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -48,7 +50,8 @@ export function TaxWizard() {
     demo.setDraft("tax", true);
   };
 
-  const submit = () => {
+  const [saveError, setSaveError] = useState(false);
+  const submit = async () => {
     // Inkomen, BSN-nabije gegevens en uploaden vragen een account: eerst inloggen, dan terug naar deze stap.
     if (step === 0 && signedIn === false) {
       saveDraft("tax", { values: v, step: 1 });
@@ -59,16 +62,26 @@ export function TaxWizard() {
       return setStep(step + 1);
     }
     if (!confirmed) return;
-    demo.addCase({ type: "tax", title: format(x.caseTitle, { year: v.year }), note: format(x.caseNote, { income: euro(locale, Number(v.income)) }) });
+    setSaveError(false);
+    if (CLERK_ENABLED) {
+      const r = await saveTaxDossier(v);
+      if (!r.ok) {
+        if (r.error === "auth") return router.push(`${href("/sign-in")}?redirect_url=${encodeURIComponent(href("/tax"))}`);
+        return setSaveError(true);
+      }
+    } else {
+      demo.addCase({ type: "tax", title: format(x.caseTitle, { year: v.year }), note: format(x.caseNote, { income: euro(locale, Number(v.income)) }) });
+    }
     clearDraft("tax");
     demo.setDraft("tax", false);
     demo.setTax({});
     demo.setSession(true);
     router.push(href("/account?tab=cases"));
+    router.refresh();
   };
 
   return (
-    <WizardShell title={x.title} steps={x.steps} step={step} saveLabel={x.save} onSubmit={submit} onBack={() => (step ? setStep(step - 1) : router.push(href("/")))}>
+    <WizardShell title={x.title} steps={x.steps} step={step} saveLabel={x.save} error={saveError ? t.common.saveError : undefined} onSubmit={submit} onBack={() => (step ? setStep(step - 1) : router.push(href("/")))}>
       {step === 0 && (
         <>
           <h2 className="text-2xl font-extrabold">{x.s0Title}</h2>

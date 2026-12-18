@@ -34,6 +34,7 @@ export const pl = {
     next: "Dalej",
     open: "Otwórz",
     continue: "Kontynuuj",
+    saveError: "Nie udało się zapisać. Sprawdź dane i spróbuj ponownie.",
     stepOf: "Krok {n} z {total}",
     usefulInfo: "Przydatne informacje",
     readGuide: "Czytaj poradnik",

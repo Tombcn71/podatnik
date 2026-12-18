@@ -31,6 +31,7 @@ export const nl: Dictionary = {
     next: "Volgende",
     open: "Openen",
     continue: "Doorgaan",
+    saveError: "Opslaan is niet gelukt. Controleer de gegevens en probeer het opnieuw.",
     stepOf: "Stap {n} van {total}",
     usefulInfo: "Nuttige informatie",
     readGuide: "Lees de handleiding",

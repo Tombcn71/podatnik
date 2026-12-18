@@ -9,13 +9,14 @@ import { Page } from "@/components/shared";
 import { format } from "@/lib/i18n/dictionaries";
 import { cn } from "@/lib/utils";
 
-export function WizardShell({ title, steps, step, saveLabel, onBack, onSubmit, children }: {
+export function WizardShell({ title, steps, step, saveLabel, error, onBack, onSubmit, children }: {
   title: string;
   steps: string[];
   step: number;
   saveLabel: string;
+  error?: string;
   onBack: () => void;
-  onSubmit: () => void;
+  onSubmit: () => void | Promise<unknown>;
   children: ReactNode;
 }) {
   const { t } = useLocale();
@@ -37,6 +38,7 @@ export function WizardShell({ title, steps, step, saveLabel, onBack, onSubmit, c
       </div>
       <form onSubmit={submit} className="rounded-xl border bg-card p-5 md:p-6">
         {children}
+        {error && <p role="alert" className="mt-4 rounded-lg bg-destructive/10 px-3 py-2 text-sm font-semibold text-destructive">{error}</p>}
         <div className="mt-6 flex justify-between gap-3">
           <Button type="button" variant="outline" onClick={onBack} className="h-11 rounded-lg px-5 font-bold">
             {step ? t.common.back : t.common.cancel}

@@ -27,6 +27,8 @@ export const dossiers = pgTable(
     plaats: text("plaats"),
     teruggave: integer("teruggave").notNull().default(0),
     handmatig: text("handmatig").notNull().default(""),
+    /** Antwoorden uit de aangifte-wizard (woonsituatie, inkomen, partner enzovoort). */
+    intake: jsonb("intake"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
@@ -70,5 +72,17 @@ export const auditLog = pgTable("audit_log", {
   action: text("action").notNull(),
   dossierId: uuid("dossier_id"),
   meta: jsonb("meta"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** Verzoeken om een betalingsregeling (nog niets verstuurd naar een instantie). */
+export const regelingen = pgTable("regelingen", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  userId: text("user_id").notNull().references(() => users.id),
+  soort: text("soort").notNull(),
+  bedrag: integer("bedrag").notNull(),
+  termijnen: integer("termijnen").notNull(),
+  referentie: text("referentie"),
+  status: text("status").notNull().default("concept"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });

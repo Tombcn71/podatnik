@@ -2,6 +2,8 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { saveDebtRequest } from "@/app/actions/dossiers";
+import { CLERK_ENABLED } from "@/lib/clerk-enabled";
 import { useDemo } from "@/components/providers/demo-provider";
 import { useHref, useLocale } from "@/components/providers/locale-provider";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -41,7 +43,8 @@ export function DebtWizard() {
     demo.setDraft("debt", true);
   };
 
-  const submit = () => {
+  const [saveError, setSaveError] = useState(false);
+  const submit = async () => {
     if (step < x.steps.length - 1) {
       if (restored) saveDraft("debt", { values: v, step: step + 1 });
       return setStep(step + 1);
@@ -52,16 +55,26 @@ export function DebtWizard() {
       saveDraft("debt", { values: v, step });
       return router.push(`${href("/sign-up")}?redirect_url=${encodeURIComponent(href("/debt"))}`);
     }
-    demo.addCase({ type: "debt", title: x.caseTitle, note: format(x.caseNote, { amount: euro(locale, amount), months }) });
+    setSaveError(false);
+    if (CLERK_ENABLED) {
+      const r = await saveDebtRequest(v);
+      if (!r.ok) {
+        if (r.error === "auth") return router.push(`${href("/sign-in")}?redirect_url=${encodeURIComponent(href("/debt"))}`);
+        return setSaveError(true);
+      }
+    } else {
+      demo.addCase({ type: "debt", title: x.caseTitle, note: format(x.caseNote, { amount: euro(locale, amount), months }) });
+    }
     clearDraft("debt");
     demo.setDraft("debt", false);
     demo.setDebt({});
     demo.setSession(true);
     router.push(href("/account?tab=cases"));
+    router.refresh();
   };
 
   return (
-    <WizardShell title={x.title} steps={x.steps} step={step} saveLabel={x.save} onSubmit={submit} onBack={() => (step ? setStep(step - 1) : router.push(href("/")))}>
+    <WizardShell title={x.title} steps={x.steps} step={step} saveLabel={x.save} error={saveError ? t.common.saveError : undefined} onSubmit={submit} onBack={() => (step ? setStep(step - 1) : router.push(href("/")))}>
       {step === 0 && (
         <>
           <h2 className="text-2xl font-extrabold">{x.s0Title}</h2>
