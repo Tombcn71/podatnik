@@ -63,7 +63,12 @@ export function CategoryView({ id }: { id: CategoryId }) {
       <h1 className="mt-4 text-4xl font-extrabold md:text-5xl">{c.name}<Accent /></h1>
       <p className="mt-4 max-w-xl text-[17px] text-muted-foreground">{c.desc}</p>
 
-      <div className="mt-6 max-w-2xl space-y-3 text-[16px] leading-relaxed">
+      <Link href={href("/zaak/brief")} className="mt-6 flex items-center gap-4 rounded-2xl border-2 border-navy bg-navy p-5 text-white hover:bg-navy/90">
+        <CameraIcon className="size-8 shrink-0" />
+        <span><b className="block text-lg">{x.brief(c.authority)}</b><span className="text-sm text-white/80">{x.briefText}</span></span>
+      </Link>
+
+      <div className="mt-8 max-w-2xl space-y-3 text-[16px] leading-relaxed">
         {UITLEG[id][locale].map((p) => <p key={p}>{p}</p>)}
       </div>
 
@@ -76,11 +81,6 @@ export function CategoryView({ id }: { id: CategoryId }) {
           </Link>
         ))}
       </div>
-      <Link href={href("/zaak/brief")} className="mt-4 flex items-center gap-4 rounded-2xl border-2 border-navy bg-navy p-5 text-white hover:bg-navy/90">
-        <CameraIcon className="size-8 shrink-0" />
-        <span><b className="block text-lg">{x.brief(c.authority)}</b><span className="text-sm text-white/80">{x.briefText}</span></span>
-      </Link>
-
       <h2 className="mt-10 mb-4 text-[26px] font-extrabold">{x.how}</h2>
       <ol className="grid gap-3.5 sm:grid-cols-3">
         {x.steps.map((s, i) => (
