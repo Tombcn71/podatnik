@@ -14,7 +14,10 @@ const TEXT = {
   pl: { back: "← Wszystkie dokumenty", title: "Wniosek o rozłożenie na raty", data: "Dane z decyzji", plan: "Raty", letter: "Pismo do Belastingdienst", warn: "Sprawdź", ok: "Kwoty i numer decyzji zgadzają się z pismem.", file: "Dokument klienta", page: "Strona" },
   nl: { back: "← Alle documenten", title: "Verzoek betalingsregeling", data: "Gegevens uit de aanslag", plan: "Termijnen", letter: "Brief aan de Belastingdienst", warn: "Controleer", ok: "Bedragen en aanslagnummer kloppen met de brief.", file: "Document van de klant", page: "Pagina" },
 };
-const LABEL: Record<string, string> = { naam_op_aanslag: "Naam", adres_op_aanslag: "Adres", postcode_plaats_op_aanslag: "Postcode en plaats", belastingsoort: "Soort belasting", belastingjaar: "Jaar", aanslagnummer: "Aanslagnummer", bedrag: "Bedrag", dagtekening: "Dagtekening", uiterste_betaaldatum: "Uiterste betaaldatum", antwoordadres: "Antwoordadres" };
+const LABEL: Record<"pl" | "nl", Record<string, string>> = {
+  nl: { naam_op_aanslag: "Naam", adres_op_aanslag: "Adres", postcode_plaats_op_aanslag: "Postcode en plaats", belastingsoort: "Soort belasting", belastingjaar: "Jaar", aanslagnummer: "Aanslagnummer", bedrag: "Bedrag", dagtekening: "Dagtekening", uiterste_betaaldatum: "Uiterste betaaldatum", antwoordadres: "Antwoordadres" },
+  pl: { naam_op_aanslag: "Imię i nazwisko", adres_op_aanslag: "Adres", postcode_plaats_op_aanslag: "Kod pocztowy i miejscowość", belastingsoort: "Rodzaj podatku", belastingjaar: "Rok", aanslagnummer: "Numer decyzji", bedrag: "Kwota", dagtekening: "Data pisma", uiterste_betaaldatum: "Termin płatności", antwoordadres: "Adres Belastingdienst" },
+};
 
 export default async function RegelingPage({ params }: { params: Promise<{ locale: string; id: string }> }) {
   const { locale, id } = await params;
@@ -52,8 +55,8 @@ export default async function RegelingPage({ params }: { params: Promise<{ local
 
       <h2 className="mt-8 mb-3 text-lg font-bold">{x.data}</h2>
       <dl className="divide-y rounded-xl border text-sm">
-        {Object.keys(LABEL).map((k) => (
-          <div key={k} className="flex justify-between gap-4 px-4 py-3"><dt className="font-semibold">{LABEL[k]}</dt><dd className="text-right">{a[k] || "—"}</dd></div>
+        {Object.keys(LABEL[locale]).map((k) => (
+          <div key={k} className="flex justify-between gap-4 px-4 py-3"><dt className="font-semibold">{LABEL[locale][k]}</dt><dd className="text-right">{a[k] || "—"}</dd></div>
         ))}
       </dl>
 

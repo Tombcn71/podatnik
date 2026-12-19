@@ -24,6 +24,7 @@ const TEXT = {
     upBrief: "Wgraj list, który dostałeś", upDocs: "Wgraj dokumenty do tej sprawy", upHint: "PDF, JPG lub PNG, do 15 MB.", skip: "Dalej bez dokumentów",
     page: "Strona", pages: "Strony", remove: "Usuń", reading: "Czytamy dokument…", fileError: "Ten plik nie jest obsługiwany lub jest za duży.", unreadable: "Nie udało się odczytać dokumentu. Uzupełnij dane ręcznie.",
     extra: "Dokument jest słabo czytelny: sprawdź wszystkie dane bardzo dokładnie.",
+    readTitle: "Przeczytaliśmy Twoje pismo", advised: "Polecamy", other: "Wybierz inną sprawę z listy",
     refund: "To jest zwrot (kwota do otrzymania), nie kwota do zapłaty. Raty i odroczenie nie są potrzebne.", chooseTitle: "Co chcesz zrobić z tym pismem?", from: "Pismo od", none: "Nie rozpoznajemy tego pisma. Wybierz sprawę z listy.", choose: "Wybierz",
     fieldsTitle: "Sprawdź dane", months: "Liczba rat", first: "Data pierwszej raty", monthly: "Rata miesięczna",
     consentTitle: "Zgoda", consent: (k: string) => `Upoważniam kancelarię Podatnik do załatwienia tej sprawy w moim imieniu w: ${k}.`, name: "Twoje imię i nazwisko (podpis)", agree: "Wyrażam zgodę.",
@@ -34,6 +35,7 @@ const TEXT = {
     upBrief: "Upload de brief die je hebt gekregen", upDocs: "Upload de documenten voor deze zaak", upHint: "PDF, JPG of PNG, tot 15 MB.", skip: "Verder zonder documenten",
     page: "Pagina", pages: "Pagina's", remove: "Verwijderen", reading: "Document wordt uitgelezen…", fileError: "Dit bestand wordt niet ondersteund of is te groot.", unreadable: "Het document kon niet worden uitgelezen. Vul de gegevens zelf in.",
     extra: "Het document is slecht leesbaar: controleer alle gegevens extra goed.",
+    readTitle: "We hebben je brief gelezen", advised: "Aanbevolen", other: "Kies zelf een andere zaak uit de lijst",
     refund: "Dit is een teruggave (geld dat je krijgt) en geen bedrag om te betalen. Een betalingsregeling of uitstel is niet nodig.", chooseTitle: "Wat wil je met deze brief doen?", from: "Brief van", none: "We herkennen deze brief niet. Kies een zaak uit de lijst.", choose: "Kies",
     fieldsTitle: "Controleer de gegevens", months: "Aantal termijnen", first: "Datum eerste termijn", monthly: "Per maand",
     consentTitle: "Toestemming", consent: (k: string) => `Ik geef het kantoor van Podatnik toestemming om deze zaak namens mij te regelen bij: ${k}.`, name: "Je naam (als handtekening)", agree: "Ik geef toestemming.",
@@ -84,7 +86,7 @@ export function ZaakWizard({ soortId }: { soortId?: string }) {
     setBusy(true);
     setNote(x.reading);
     if (!soort) {
-      const g = await bekijkBrief({ pages });
+      const g = await bekijkBrief({ pages, locale });
       if (g.ok) {
         setVals(g.uit.velden);
         setOnzeker(g.uit.onzeker);
@@ -157,18 +159,22 @@ export function ZaakWizard({ soortId }: { soortId?: string }) {
 
       {step === 1 && !soort && (
         <>
-          <h2 className="text-2xl font-extrabold">{x.chooseTitle}</h2>
-          {instantieNaam && <p className="mt-1 font-semibold text-navy">{x.from}: {instantieNaam}</p>}
-          {samenvatting && <p className="mt-2 rounded-lg bg-muted p-4 text-sm">{samenvatting}</p>}
+          <h2 className="text-2xl font-extrabold">{x.readTitle}</h2>
+          <div className="mt-3 rounded-xl border p-4">
+            {instantieNaam && <p className="text-sm"><span className="text-muted-foreground">{x.from}:</span> <b>{instantieNaam}</b></p>}
+            {samenvatting && <p className="mt-2 text-[15px]">{samenvatting}</p>}
+          </div>
           {refund && <p role="alert" className="mt-3 rounded-lg border border-amber-400 bg-amber-50 p-4 text-sm font-semibold text-amber-950">{x.refund}</p>}
           {note && <p role="status" className="mt-2 text-sm font-semibold text-navy">{note}</p>}
-          {(opties?.length ?? 0) === 0 && <p className="mt-3 text-muted-foreground">{x.none}</p>}
-          <div className="mt-4 grid gap-3">
-            {(opties ?? []).map((id) => { const s = soortById(id); return s ? (
-              <button key={id} type="button" onClick={() => choose(id)} className="rounded-xl border p-4 text-left hover:border-navy">
+          <h3 className="mt-6 text-lg font-extrabold">{(opties?.length ?? 0) > 0 ? x.chooseTitle : x.none}</h3>
+          <div className="mt-3 grid gap-3">
+            {(opties ?? []).map((id, i) => { const s = soortById(id); return s ? (
+              <button key={id} type="button" onClick={() => choose(id)} className="rounded-xl border-2 p-4 text-left hover:border-navy">
+                {i === 0 && <span className="mb-1 inline-block rounded-full bg-brand-orange/15 px-2.5 py-0.5 text-xs font-bold text-brand-orange">{x.advised}</span>}
                 <b className="block">{s.titel[locale]}</b><span className="text-sm text-muted-foreground">{INSTANTIE_NAAM[s.instantie][locale]} · {s.uitleg[locale]}</span>
               </button>
             ) : null; })}
+            <Button type="button" variant="outline" onClick={() => router.push(href("/zaak"))} className="h-11 justify-start rounded-xl px-4 font-bold">{x.other}</Button>
           </div>
         </>
       )}

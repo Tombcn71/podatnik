@@ -32,7 +32,7 @@ async function docs(pages: Page[]): Promise<Doc[] | null> {
 }
 
 /** "Ik heb een brief gekregen": van wie is de brief en wat kan de klant doen. */
-export async function bekijkBrief(input: { pages: Page[] }): Promise<{ ok: true; instantie: string; samenvatting: string; opties: string[]; teruggave: boolean; uit: Uitlezing } | { ok: false; readable?: boolean }> {
+export async function bekijkBrief(input: { pages: Page[]; locale?: "pl" | "nl" }): Promise<{ ok: true; instantie: string; samenvatting: string; opties: string[]; teruggave: boolean; uit: Uitlezing } | { ok: false; readable?: boolean }> {
   const user = await ensureUser();
   if (!user) return { ok: false };
   const pages = validPages(input.pages, user.id);
@@ -41,7 +41,7 @@ export async function bekijkBrief(input: { pages: Page[] }): Promise<{ ok: true;
   try {
     const d = await docs(pages);
     if (!d) return { ok: false };
-    const r = await herkenBrief(d);
+    const r = await herkenBrief(d, input.locale === "nl" ? "nl" : "pl");
     if (!r) return { ok: false };
     await db.insert(auditLog).values({ userId: user.id, action: "brief.herkennen", meta: { paginas: pages.length } });
     return { ok: true, ...r };
