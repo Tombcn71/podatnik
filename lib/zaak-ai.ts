@@ -47,7 +47,7 @@ export async function leesVelden(soort: Soort, docs: Doc[]): Promise<Uitlezing> 
 }
 
 /** "Ik heb een brief gekregen": herkent van wie de brief is en wat de klant ermee kan doen. */
-export async function herkenBrief(docs: Doc[]): Promise<{ instantie: string; samenvatting: string; opties: string[]; uit: Uitlezing } | null> {
+export async function herkenBrief(docs: Doc[]): Promise<{ instantie: string; samenvatting: string; opties: string[]; teruggave: boolean; uit: Uitlezing } | null> {
   if (!aiEnabled() || !docs.length) return null;
   const opties = SOORTEN.filter((s) => s.type === "brief" || s.link).map((s) => `${s.id} = ${s.titel.nl} (${INSTANTIE_NAAM[s.instantie].nl})`).join("\n");
   const sleutels = ["naam", "adres", "postcode_plaats", "kenmerk", "datum_brief", "bedrag", "uiterste_datum", "antwoordadres", "onderwerp"];
@@ -55,7 +55,7 @@ export async function herkenBrief(docs: Doc[]): Promise<{ instantie: string; sam
     await ask(
       docs,
       `Dit is een brief die een klant heeft ontvangen. Geef ALLEEN een JSON-object terug met: "instantie" (een van ${INSTANTIES.join(", ")}, of "onbekend"), ` +
-        `"samenvatting" (één of twee korte zinnen in het Nederlands: van wie is de brief, waar gaat hij over en wat wordt gevraagd), "opties" (lijst met de id's uit de lijst hieronder die de klant redelijkerwijs kan kiezen, de meest passende eerst; leeg als niets past), ` +
+        `"samenvatting" (één of twee korte zinnen in het Nederlands: van wie is de brief, waar gaat hij over en wat wordt gevraagd), "teruggave" ("ja" als de klant geld TERUGKRIJGT of mag ontvangen, "nee" als de klant moet betalen of het over iets anders gaat: kijk goed naar woorden als "te ontvangen", "teruggaaf", "te betalen", "bijbetalen"), "opties" (lijst met de id's uit de lijst hieronder die de klant redelijkerwijs kan kiezen, de meest passende eerst; leeg als niets past), ` +
         `"leesbaarheid" ("goed", "matig", "slecht"), "onzeker" (sleutels van velden waarvan je het niet zeker weet), en deze velden (tekst, leeg als het er niet staat): ${sleutels.join(", ")}. ` +
         `naam/adres/postcode_plaats: de geadresseerde. bedrag als "€ 1.234,56". Datums als DD-MM-JJJJ. Verzin niets.\n\nMogelijke acties:\n${opties}`,
     ),
@@ -63,7 +63,7 @@ export async function herkenBrief(docs: Doc[]): Promise<{ instantie: string; sam
   const ids = (Array.isArray(o.opties) ? o.opties : []).filter((x): x is string => typeof x === "string" && !!soortById(x));
   const velds = Object.fromEntries(sleutels.map((k) => [k, str(o[k])]));
   const onzeker = (Array.isArray(o.onzeker) ? o.onzeker : []).filter((k): k is string => typeof k === "string" && k in velds);
-  return { instantie: str(o.instantie), samenvatting: str(o.samenvatting), opties: ids, uit: { velden: velds, onzeker, slecht: o.leesbaarheid === "matig" || o.leesbaarheid === "slecht" } };
+  return { instantie: str(o.instantie), samenvatting: str(o.samenvatting), opties: ids, teruggave: o.teruggave === "ja", uit: { velden: velds, onzeker, slecht: o.leesbaarheid === "matig" || o.leesbaarheid === "slecht" } };
 }
 
 /** Controle in code: kenmerk en alle bedragen staan in de brief, en er staat geen ander bedrag in. */

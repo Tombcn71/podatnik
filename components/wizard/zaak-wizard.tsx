@@ -24,7 +24,7 @@ const TEXT = {
     upBrief: "Wgraj list, który dostałeś", upDocs: "Wgraj dokumenty do tej sprawy", upHint: "PDF, JPG lub PNG, do 15 MB.", skip: "Dalej bez dokumentów",
     page: "Strona", pages: "Strony", remove: "Usuń", reading: "Czytamy dokument…", fileError: "Ten plik nie jest obsługiwany lub jest za duży.", unreadable: "Nie udało się odczytać dokumentu. Uzupełnij dane ręcznie.",
     extra: "Dokument jest słabo czytelny: sprawdź wszystkie dane bardzo dokładnie.",
-    chooseTitle: "Co chcesz zrobić z tym pismem?", from: "Pismo od", none: "Nie rozpoznajemy tego pisma. Wybierz sprawę z listy.", choose: "Wybierz",
+    refund: "To jest zwrot (kwota do otrzymania), nie kwota do zapłaty. Raty i odroczenie nie są potrzebne.", chooseTitle: "Co chcesz zrobić z tym pismem?", from: "Pismo od", none: "Nie rozpoznajemy tego pisma. Wybierz sprawę z listy.", choose: "Wybierz",
     fieldsTitle: "Sprawdź dane", months: "Liczba rat", first: "Data pierwszej raty", monthly: "Rata miesięczna",
     consentTitle: "Zgoda", consent: (k: string) => `Upoważniam kancelarię Podatnik do załatwienia tej sprawy w moim imieniu w: ${k}.`, name: "Twoje imię i nazwisko (podpis)", agree: "Wyrażam zgodę.",
     notice: "Księgowy sprawdzi sprawę, zanim cokolwiek zostanie wysłane. Nie podajemy ani nie przechowujemy Twojego DigiD.", error: "Nie udało się zapisać. Spróbuj ponownie.",
@@ -34,7 +34,7 @@ const TEXT = {
     upBrief: "Upload de brief die je hebt gekregen", upDocs: "Upload de documenten voor deze zaak", upHint: "PDF, JPG of PNG, tot 15 MB.", skip: "Verder zonder documenten",
     page: "Pagina", pages: "Pagina's", remove: "Verwijderen", reading: "Document wordt uitgelezen…", fileError: "Dit bestand wordt niet ondersteund of is te groot.", unreadable: "Het document kon niet worden uitgelezen. Vul de gegevens zelf in.",
     extra: "Het document is slecht leesbaar: controleer alle gegevens extra goed.",
-    chooseTitle: "Wat wil je met deze brief doen?", from: "Brief van", none: "We herkennen deze brief niet. Kies een zaak uit de lijst.", choose: "Kies",
+    refund: "Dit is een teruggave (geld dat je krijgt) en geen bedrag om te betalen. Een betalingsregeling of uitstel is niet nodig.", chooseTitle: "Wat wil je met deze brief doen?", from: "Brief van", none: "We herkennen deze brief niet. Kies een zaak uit de lijst.", choose: "Kies",
     fieldsTitle: "Controleer de gegevens", months: "Aantal termijnen", first: "Datum eerste termijn", monthly: "Per maand",
     consentTitle: "Toestemming", consent: (k: string) => `Ik geef het kantoor van Podatnik toestemming om deze zaak namens mij te regelen bij: ${k}.`, name: "Je naam (als handtekening)", agree: "Ik geef toestemming.",
     notice: "De boekhouder controleert de zaak voordat er iets wordt verstuurd. We vragen of bewaren je DigiD niet.", error: "Opslaan is niet gelukt. Probeer het opnieuw.",
@@ -55,6 +55,7 @@ export function ZaakWizard({ soortId }: { soortId?: string }) {
   const [onzeker, setOnzeker] = useState<string[]>([]);
   const [slecht, setSlecht] = useState(false);
   const [samenvatting, setSamenvatting] = useState("");
+  const [refund, setRefund] = useState(false);
   const [opties, setOpties] = useState<string[] | null>(null);
   const [instantieNaam, setInstantieNaam] = useState("");
   const [busy, setBusy] = useState(false);
@@ -90,7 +91,8 @@ export function ZaakWizard({ soortId }: { soortId?: string }) {
         setSlecht(g.uit.slecht);
         setSamenvatting(g.samenvatting);
         setInstantieNaam(g.instantie in INSTANTIE_NAAM ? INSTANTIE_NAAM[g.instantie as keyof typeof INSTANTIE_NAAM][locale] : "");
-        setOpties(g.opties);
+        setRefund(g.teruggave);
+        setOpties(g.teruggave ? g.opties.filter((id) => !/betalingsregeling|uitstel/.test(id)) : g.opties);
         setNote(g.uit.slecht || g.uit.onzeker.length ? x.extra : "");
       } else {
         setOpties([]);
@@ -158,6 +160,7 @@ export function ZaakWizard({ soortId }: { soortId?: string }) {
           <h2 className="text-2xl font-extrabold">{x.chooseTitle}</h2>
           {instantieNaam && <p className="mt-1 font-semibold text-navy">{x.from}: {instantieNaam}</p>}
           {samenvatting && <p className="mt-2 rounded-lg bg-muted p-4 text-sm">{samenvatting}</p>}
+          {refund && <p role="alert" className="mt-3 rounded-lg border border-amber-400 bg-amber-50 p-4 text-sm font-semibold text-amber-950">{x.refund}</p>}
           {note && <p role="status" className="mt-2 text-sm font-semibold text-navy">{note}</p>}
           {(opties?.length ?? 0) === 0 && <p className="mt-3 text-muted-foreground">{x.none}</p>}
           <div className="mt-4 grid gap-3">

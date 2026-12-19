@@ -32,7 +32,7 @@ async function docs(pages: Page[]): Promise<Doc[] | null> {
 }
 
 /** "Ik heb een brief gekregen": van wie is de brief en wat kan de klant doen. */
-export async function bekijkBrief(input: { pages: Page[] }): Promise<{ ok: true; instantie: string; samenvatting: string; opties: string[]; uit: Uitlezing } | { ok: false; readable?: boolean }> {
+export async function bekijkBrief(input: { pages: Page[] }): Promise<{ ok: true; instantie: string; samenvatting: string; opties: string[]; teruggave: boolean; uit: Uitlezing } | { ok: false; readable?: boolean }> {
   const user = await ensureUser();
   if (!user) return { ok: false };
   const pages = validPages(input.pages, user.id);
