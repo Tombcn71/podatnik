@@ -8,17 +8,17 @@ import { improvePhoto } from "@/lib/photo";
 
 const TEXT = {
   pl: {
-    camera: "Zrób zdjęcie listu", file: "Wybierz plik", tips: "Połóż list płasko na stole. Dobre światło, cały arkusz w kadrze.", working: "Poprawiamy zdjęcie…",
+    camera: "Zrób zdjęcie listu", cameraMore: "Dodaj stronę (zdjęcie)", file: "Wybierz plik", tips: "Połóż list płasko na stole. Dobre światło, cały arkusz w kadrze.", working: "Poprawiamy zdjęcie…",
     small: "Zdjęcie jest za małe. Zrób nowe, bliżej i w lepszym świetle.", blurry: "Zdjęcie jest nieostre. Zrób nowe: trzymaj telefon nieruchomo i poczekaj, aż obraz będzie ostry.", unreadable: "Nie udało się otworzyć zdjęcia. Spróbuj jeszcze raz.",
   },
   nl: {
-    camera: "Maak een foto van de brief", file: "Kies een bestand", tips: "Leg de brief plat op een tafel. Goed licht, het hele blad in beeld.", working: "Foto wordt verbeterd…",
+    camera: "Maak een foto van de brief", cameraMore: "Pagina toevoegen (foto)", file: "Kies een bestand", tips: "Leg de brief plat op een tafel. Goed licht, het hele blad in beeld.", working: "Foto wordt verbeterd…",
     small: "De foto is te klein. Maak een nieuwe, dichterbij en met beter licht.", blurry: "De foto is onscherp. Maak een nieuwe: houd de telefoon stil en wacht tot het beeld scherp is.", unreadable: "De foto kon niet worden geopend. Probeer het opnieuw.",
   },
 };
 
 /** Camera of bestand kiezen; foto's worden op de telefoon verbeterd en gecontroleerd. */
-export function PhotoInput({ onFiles, disabled, multiple }: { onFiles: (files: File[]) => void | Promise<void>; disabled?: boolean; multiple?: boolean }) {
+export function PhotoInput({ onFiles, disabled, multiple, more }: { onFiles: (files: File[]) => void | Promise<void>; disabled?: boolean; multiple?: boolean; more?: boolean }) {
   const { locale } = useLocale();
   const x = TEXT[locale];
   const cam = useRef<HTMLInputElement>(null);
@@ -45,11 +45,11 @@ export function PhotoInput({ onFiles, disabled, multiple }: { onFiles: (files: F
   const off = disabled || busy;
   return (
     <div>
-      <p className="mb-3 text-sm text-muted-foreground">{x.tips}</p>
+      {!more && <p className="mb-3 text-sm text-muted-foreground">{x.tips}</p>}
       <div className="flex flex-wrap gap-3">
         <input ref={cam} type="file" accept="image/*" capture="environment" className="sr-only" aria-label={x.camera} onChange={(e) => { void handle(e.target.files); e.target.value = ""; }} />
         <input ref={pick} type="file" multiple={multiple} accept=".pdf,.jpg,.jpeg,.png" className="sr-only" aria-label={x.file} onChange={(e) => { void handle(e.target.files); e.target.value = ""; }} />
-        <Button type="button" disabled={off} onClick={() => cam.current?.click()} className="h-12 gap-2 rounded-lg px-6 text-base font-bold"><CameraIcon className="size-5" />{x.camera}</Button>
+        <Button type="button" disabled={off} onClick={() => cam.current?.click()} className="h-12 gap-2 rounded-lg px-6 text-base font-bold"><CameraIcon className="size-5" />{more ? x.cameraMore : x.camera}</Button>
         <Button type="button" variant="outline" disabled={off} onClick={() => pick.current?.click()} className="h-12 gap-2 rounded-lg px-6 text-base font-bold"><FileUpIcon className="size-5" />{x.file}</Button>
       </div>
       {note && <p role="status" className={`mt-3 text-sm font-semibold ${busy ? "text-navy" : "text-destructive"}`}>{note}</p>}

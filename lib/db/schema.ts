@@ -96,6 +96,8 @@ export const regelingen = pgTable("regelingen", {
   eersteTermijn: text("eerste_termijn"),
   brief: text("brief"),
   waarschuwingen: jsonb("waarschuwingen"),
+  /** Alle pagina's van de brief: [{ pathname, name, type }] (de eerste staat ook in fileKey). */
+  paginas: jsonb("paginas"),
   fileKey: text("file_key"),
   bestandsnaam: text("bestandsnaam"),
   contentType: text("content_type"),

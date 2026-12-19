@@ -11,25 +11,40 @@ import { UPLOAD_MAX_BYTES, UPLOAD_TYPES } from "@/lib/upload";
 const clean = (v: unknown, max = 200) => (typeof v === "string" ? v.trim().slice(0, max) : "");
 
 /** Leest de geüploade aanslag uit (alleen eigen bestand). Lukt dat niet, dan blijven de velden leeg om zelf in te vullen. */
-export async function leesAanslag(input: { pathname: string; type: string }): Promise<{ ok: true; assessment: Assessment; demo: boolean; readable: boolean; onzeker: string[]; slecht: boolean } | { ok: false }> {
+type Page = { pathname: string; name: string; type: string };
+const validPages = (raw: unknown, userId: string): Page[] =>
+  (Array.isArray(raw) ? raw : [])
+    .slice(0, 8)
+    .filter((f): f is Page => typeof f?.pathname === "string" && f.pathname.startsWith(`jaaropgaven/${userId}/`) && UPLOAD_TYPES.includes(f.type))
+    .map((f) => ({ pathname: f.pathname, name: clean(f.name, 120), type: f.type }));
+
+/** Leest alle pagina's van de aanslag in één keer uit (alleen eigen bestanden). Lukt dat niet, dan blijven de velden leeg om zelf in te vullen. */
+export async function leesAanslag(input: { pages: Page[] }): Promise<{ ok: true; assessment: Assessment; demo: boolean; readable: boolean; onzeker: string[]; slecht: boolean } | { ok: false }> {
   const user = await ensureUser();
-  if (!user || !input.pathname.startsWith(`jaaropgaven/${user.id}/`) || !UPLOAD_TYPES.includes(input.type)) return { ok: false };
-  if (!canRead(input.type)) return { ok: true, assessment: EMPTY_ASSESSMENT, demo: false, readable: false, onzeker: [], slecht: false };
+  if (!user) return { ok: false };
+  const pages = validPages(input.pages, user.id);
+  if (!pages.length) return { ok: false };
+  const empty = { ok: true as const, assessment: EMPTY_ASSESSMENT, demo: false, readable: false, onzeker: [], slecht: false };
+  if (!pages.every((p) => canRead(p.type))) return empty;
   try {
-    const blob = await get(input.pathname, { access: "private" });
-    if (!blob || blob.statusCode !== 200) return { ok: false };
-    const buf = Buffer.from(await new Response(blob.stream).arrayBuffer());
-    if (buf.length > UPLOAD_MAX_BYTES) return { ok: false };
-    const r = await extractAssessment({ mediaType: input.type, data: buf.toString("base64") });
-    await db.insert(auditLog).values({ userId: user.id, action: "aanslag.lezen" });
+    const docs: { mediaType: string; data: string }[] = [];
+    for (const p of pages) {
+      const blob = await get(p.pathname, { access: "private" });
+      if (!blob || blob.statusCode !== 200) return { ok: false };
+      const buf = Buffer.from(await new Response(blob.stream).arrayBuffer());
+      if (buf.length > UPLOAD_MAX_BYTES) return { ok: false };
+      docs.push({ mediaType: p.type, data: buf.toString("base64") });
+    }
+    const r = await extractAssessment(docs);
+    await db.insert(auditLog).values({ userId: user.id, action: "aanslag.lezen", meta: { paginas: pages.length } });
     return { ok: true, ...r, readable: true };
   } catch {
-    return { ok: true, assessment: EMPTY_ASSESSMENT, demo: false, readable: false, onzeker: [], slecht: false };
+    return empty;
   }
 }
 
 /** Slaat het verzoek op: termijnen worden in code berekend, de brief komt uit het sjabloon. */
-export async function saveRegeling(input: { assessment: Assessment; termijnen: number; eerste: string; onzeker?: string[]; slecht?: boolean; file?: { pathname: string; name: string; type: string } }): Promise<{ ok: true; id: string } | { ok: false; error: string }> {
+export async function saveRegeling(input: { assessment: Assessment; termijnen: number; eerste: string; onzeker?: string[]; slecht?: boolean; pages?: Page[] }): Promise<{ ok: true; id: string } | { ok: false; error: string }> {
   const user = await ensureUser();
   if (!user) return { ok: false, error: "auth" };
   const a = { ...EMPTY_ASSESSMENT };
@@ -46,14 +61,14 @@ export async function saveRegeling(input: { assessment: Assessment; termijnen: n
   } catch {
     return { ok: false, error: "brief" };
   }
-  const f = input.file;
-  const own = f && f.pathname.startsWith(`jaaropgaven/${user.id}/`) && UPLOAD_TYPES.includes(f.type);
+  const pages = validPages(input.pages, user.id);
+  const f = pages[0];
   const [row] = await db
     .insert(regelingen)
     .values({
       userId: user.id, soort: a.belastingsoort || "Belastingdienst", bedrag: Math.round(cents / 100), termijnen: n, referentie: a.aanslagnummer.slice(0, 80) || null,
       aanslag: a, eersteTermijn: eerste || null, brief: brief.content, waarschuwingen: brief.warnings,
-      fileKey: own ? f.pathname : null, bestandsnaam: own ? clean(f.name, 120) : null, contentType: own ? f.type : null, status: "controle",
+      fileKey: f?.pathname ?? null, bestandsnaam: f?.name ?? null, contentType: f?.type ?? null, paginas: pages, status: "controle",
     })
     .returning({ id: regelingen.id });
   await db.insert(auditLog).values({ userId: user.id, action: "regeling.save", meta: { id: row.id } });

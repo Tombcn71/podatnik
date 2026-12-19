@@ -11,8 +11,8 @@ import { requireOffice } from "@/lib/require-office";
 import { plan } from "@/lib/termijnen";
 
 const TEXT = {
-  pl: { back: "← Wszystkie dokumenty", title: "Wniosek o rozłożenie na raty", data: "Dane z decyzji", plan: "Raty", letter: "Pismo do Belastingdienst", warn: "Sprawdź", ok: "Kwoty i numer decyzji zgadzają się z pismem.", file: "Dokument klienta" },
-  nl: { back: "← Alle documenten", title: "Verzoek betalingsregeling", data: "Gegevens uit de aanslag", plan: "Termijnen", letter: "Brief aan de Belastingdienst", warn: "Controleer", ok: "Bedragen en aanslagnummer kloppen met de brief.", file: "Document van de klant" },
+  pl: { back: "← Wszystkie dokumenty", title: "Wniosek o rozłożenie na raty", data: "Dane z decyzji", plan: "Raty", letter: "Pismo do Belastingdienst", warn: "Sprawdź", ok: "Kwoty i numer decyzji zgadzają się z pismem.", file: "Dokument klienta", page: "Strona" },
+  nl: { back: "← Alle documenten", title: "Verzoek betalingsregeling", data: "Gegevens uit de aanslag", plan: "Termijnen", letter: "Brief aan de Belastingdienst", warn: "Controleer", ok: "Bedragen en aanslagnummer kloppen met de brief.", file: "Document van de klant", page: "Pagina" },
 };
 const LABEL: Record<string, string> = { naam_op_aanslag: "Naam", adres_op_aanslag: "Adres", postcode_plaats_op_aanslag: "Postcode en plaats", belastingsoort: "Soort belasting", belastingjaar: "Jaar", aanslagnummer: "Aanslagnummer", bedrag: "Bedrag", dagtekening: "Dagtekening", uiterste_betaaldatum: "Uiterste betaaldatum", antwoordadres: "Antwoordadres" };
 
@@ -25,12 +25,30 @@ export default async function RegelingPage({ params }: { params: Promise<{ local
   if (!r) notFound();
   const a = (r.r.aanslag ?? {}) as Record<string, string>;
   const p = plan(a.bedrag, String(r.r.termijnen), r.r.eersteTermijn ?? undefined);
+  const pages = ((r.r.paginas ?? []) as { pathname: string; type: string }[]);
   const warnings = (r.r.waarschuwingen ?? []) as string[];
   return (
     <Page narrow>
       <Link href={`${prefixFor(locale)}/admin`} className="mb-4 inline-block text-sm font-semibold text-navy underline">{x.back}</Link>
       <h1 className="text-3xl font-extrabold">{x.title}</h1>
       <p className="mt-1 text-muted-foreground">{a.naam_op_aanslag || r.email}</p>
+
+      {pages.length > 0 && (
+        <>
+          <h2 className="mt-8 mb-3 text-lg font-bold">{x.file}</h2>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {pages.map((pg, i) => (
+              <a key={pg.pathname} href={`/api/regeling-file/${r.r.id}/${i}`} target="_blank" rel="noopener noreferrer" className="rounded-xl border p-2 text-center text-sm font-semibold underline">
+                {pg.type.startsWith("image/") ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={`/api/regeling-file/${r.r.id}/${i}`} alt={`${x.page} ${i + 1}`} className="mx-auto max-h-96 w-auto rounded" />
+                ) : null}
+                {x.page} {i + 1}
+              </a>
+            ))}
+          </div>
+        </>
+      )}
 
       <h2 className="mt-8 mb-3 text-lg font-bold">{x.data}</h2>
       <dl className="divide-y rounded-xl border text-sm">

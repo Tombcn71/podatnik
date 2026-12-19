@@ -40,21 +40,22 @@ export const aiEnabled = () => Boolean(process.env.ANTHROPIC_API_KEY);
 const READABLE = ["application/pdf", "image/png", "image/jpeg"];
 export const canRead = (type: string) => READABLE.includes(type);
 
-export async function extractAssessment(doc: { mediaType: string; data: string }): Promise<{ assessment: Assessment; demo: boolean; onzeker: string[]; slecht: boolean }> {
+export async function extractAssessment(docs: { mediaType: string; data: string }[]): Promise<{ assessment: Assessment; demo: boolean; onzeker: string[]; slecht: boolean }> {
   if (!aiEnabled()) return { assessment: DEMO_ASSESSMENT, demo: true, onzeker: [], slecht: false };
-  const file: Anthropic.ContentBlockParam =
+  const files: Anthropic.ContentBlockParam[] = docs.map((doc) =>
     doc.mediaType === "application/pdf"
       ? { type: "document", source: { type: "base64", media_type: "application/pdf", data: doc.data } }
-      : { type: "image", source: { type: "base64", media_type: doc.mediaType as "image/png" | "image/jpeg", data: doc.data } };
+      : { type: "image", source: { type: "base64", media_type: doc.mediaType as "image/png" | "image/jpeg", data: doc.data } },
+  );
   const r = await new Anthropic().messages.create({
     model: MODEL,
     max_tokens: 1500,
     messages: [{
       role: "user",
-      content: [file, {
+      content: [...files, {
         type: "text",
         text:
-          "Dit is een document van de Nederlandse Belastingdienst (meestal een aanslag). Geef ALLEEN een JSON-object terug met exact deze sleutels (allemaal tekst): " +
+          "Dit zijn de pagina's van één document van de Nederlandse Belastingdienst (meestal een aanslag). Geef ALLEEN een JSON-object terug met exact deze sleutels (allemaal tekst): " +
           Object.keys(EMPTY_ASSESSMENT).join(", ") +
           ". bedrag als \"€ 1.234,56\" (het te betalen eindbedrag). Datums als DD-MM-JJJJ. naam/adres/postcode_plaats_op_aanslag: de geadresseerde bovenaan. antwoordadres: het adres van het belastingkantoor, op één regel. Laat een veld leeg (\"\") als het niet in het document staat; verzin niets. Voeg twee sleutels toe: \"leesbaarheid\" (\"goed\", \"matig\" of \"slecht\") en \"onzeker\" (lijst met sleutels van velden waarvan je het niet zeker weet).",
       }],

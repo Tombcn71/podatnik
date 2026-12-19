@@ -1,0 +1,1 @@
+ALTER TABLE "regelingen" ADD COLUMN "paginas" jsonb;

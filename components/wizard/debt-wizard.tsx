@@ -19,6 +19,7 @@ const EMPTY: A = { aanslagnummer: "", belastingsoort: "", belastingjaar: "", bed
 
 const TEXT = {
   pl: {
+    page: "Strona", pagesTitle: "Strony listu", remove: "Usuń", checkExtra: "Dokument jest słabo czytelny: sprawdź wszystkie dane bardzo dokładnie.",
     s0: "Wgraj decyzję lub pismo z Belastingdienst", s0Hint: "PDF, JPG lub PNG, do 15 MB.", reading: "Odczytujemy dokument…", unreadable: "Nie udało się odczytać dokumentu. Uzupełnij dane ręcznie.",
     demo: "Przykładowe dane (odczyt AI jeszcze nie jest włączony). Sprawdź i popraw.", fileError: "Ten plik nie jest obsługiwany lub jest za duży.",
     s1: "Sprawdź dane i wybierz raty",
@@ -27,6 +28,7 @@ const TEXT = {
     confirm: "Potwierdzam, że dane są prawidłowe.", notice: "Księgowy sprawdzi wniosek i pismo do Belastingdienst, zanim cokolwiek zostanie wysłane.", error: "Nie udało się zapisać. Spróbuj ponownie.",
   },
   nl: {
+    page: "Pagina", pagesTitle: "Pagina's van de brief", remove: "Verwijderen", checkExtra: "Het document is slecht leesbaar: controleer alle gegevens extra goed.",
     s0: "Upload de aanslag of brief van de Belastingdienst", s0Hint: "PDF, JPG of PNG, tot 15 MB.", reading: "Document wordt uitgelezen…", unreadable: "Het document kon niet worden uitgelezen. Vul de gegevens zelf in.",
     demo: "Voorbeeldgegevens (uitlezen met AI staat nog niet aan). Controleer en pas aan.", fileError: "Dit bestand wordt niet ondersteund of is te groot.",
     s1: "Controleer de gegevens en kies de termijnen",
@@ -46,7 +48,7 @@ export function DebtWizard() {
   const userId = useUserId();
   const [step, setStep] = useState(0);
   const [a, setA] = useState<A>(EMPTY);
-  const [file, setFile] = useState<{ pathname: string; name: string; type: string } | null>(null);
+  const [pages, setPages] = useState<{ pathname: string; name: string; type: string }[]>([]);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState("");
   const [quality, setQuality] = useState<{ onzeker: string[]; slecht: boolean }>({ onzeker: [], slecht: false });
@@ -55,36 +57,43 @@ export function DebtWizard() {
   const [confirmed, setConfirmed] = useState(false);
   const [saveError, setSaveError] = useState(false);
 
+  /** Elke foto of elk bestand wordt meteen geüpload en is één pagina van de brief. */
   async function onFile(f: File | undefined) {
     if (!f || !userId) return;
     if (!UPLOAD_TYPES.includes(f.type) || f.size > UPLOAD_MAX_BYTES) return setNote(x.fileError);
-    setNote(x.reading);
+    setNote("");
     setBusy(true);
     try {
       const r = await upload(`jaaropgaven/${userId}/${safeName(f.name)}`, f, { access: "private", handleUploadUrl: "/api/upload" });
-      const uploaded = { pathname: r.pathname, name: f.name, type: f.type };
-      setFile(uploaded);
-      const g = await leesAanslag({ pathname: r.pathname, type: f.type });
-      if (g.ok) {
-        setA({ ...EMPTY, ...g.assessment });
-        setQuality({ onzeker: g.onzeker, slecht: g.slecht });
-        setNote(!g.readable ? x.unreadable : g.demo ? x.demo : "");
-      } else setNote(x.unreadable);
-      setStep(1);
+      setPages((p) => [...p, { pathname: r.pathname, name: f.name, type: f.type }]);
     } catch {
       setNote(x.fileError);
     }
     setBusy(false);
   }
 
+  /** Alle pagina's samen uitlezen en door naar de gegevens. */
+  async function readAll() {
+    setNote(x.reading);
+    setBusy(true);
+    const g = await leesAanslag({ pages });
+    if (g.ok) {
+      setA({ ...EMPTY, ...g.assessment });
+      setQuality({ onzeker: g.onzeker, slecht: g.slecht });
+      setNote(!g.readable ? x.unreadable : g.demo ? x.demo : g.slecht || g.onzeker.length ? x.checkExtra : "");
+    } else setNote(x.unreadable);
+    setBusy(false);
+    setStep(1);
+  }
+
   const bedrag = toNumber(a.bedrag);
   const valid = bedrag > 0;
   const submit = async () => {
-    if (step === 0) return file ? setStep(1) : undefined;
+    if (step === 0) return pages.length && !busy ? void readAll() : undefined;
     if (step === 1) return valid ? setStep(2) : undefined;
     if (!confirmed) return;
     setSaveError(false);
-    const r = await saveRegeling({ assessment: a, termijnen: months, eerste: first, onzeker: quality.onzeker, slecht: quality.slecht, file: file ?? undefined });
+    const r = await saveRegeling({ assessment: a, termijnen: months, eerste: first, onzeker: quality.onzeker, slecht: quality.slecht, pages });
     if (!r.ok) return setSaveError(true);
     router.push(href("/account?tab=cases"));
     router.refresh();
@@ -96,7 +105,17 @@ export function DebtWizard() {
         <>
           <h2 className="text-2xl font-extrabold">{x.s0}</h2>
           <p className="text-muted-foreground">{x.s0Hint}</p>
-          <div className="mt-4"><PhotoInput disabled={busy || !userId} onFiles={(fs) => onFile(fs[0])} /></div>
+          <div className="mt-4"><PhotoInput more={pages.length > 0} disabled={busy || !userId} onFiles={(fs) => onFile(fs[0])} /></div>
+          {pages.length > 0 && (
+            <ul className="mt-4 divide-y rounded-lg border text-sm" aria-label={x.pagesTitle}>
+              {pages.map((p, i) => (
+                <li key={p.pathname} className="flex items-center justify-between gap-3 px-3 py-2.5">
+                  <span className="min-w-0 break-all">{x.page} {i + 1}: {p.name}</span>
+                  <button type="button" className="shrink-0 text-xs font-bold underline" onClick={() => setPages((all) => all.filter((q) => q.pathname !== p.pathname))}>{x.remove}</button>
+                </li>
+              ))}
+            </ul>
+          )}
           {note && <p role="status" className="mt-3 text-sm font-semibold text-navy">{note}</p>}
         </>
       )}
