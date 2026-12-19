@@ -17,20 +17,19 @@ const SECTIES = [
   { id: "algemeen", velden: ["bsn", "naam", "geboortedatum"] },
   { id: "adres", velden: ["straat_huisnummer", "postcode_plaats"] },
   { id: "inkomen", velden: ["werkgever", "periode", "loon", "loonheffing"] },
-  { id: "aanslag", velden: ["aanslagnummer", "belastingjaar", "bedrag"] },
 ] as const;
 
 const TEXT = {
   pl: {
     scan: "Skanuj dokument", scanning: "Dokument jest odczytywany…", unreadable: "Tego formatu nie da się odczytać. Uzupełnij dane ręcznie.", failed: "Odczyt się nie powiódł.",
-    sections: { algemeen: "Ogólne", adres: "Adres", inkomen: "Dochód", aanslag: "Decyzja" },
-    f: { bsn: "BSN", naam: "Imię i nazwisko", geboortedatum: "Data urodzenia", straat_huisnummer: "Ulica i numer", postcode_plaats: "Kod pocztowy i miejscowość", werkgever: "Pracodawca", periode: "Okres", loon: "Wynagrodzenie", loonheffing: "Zaliczka na podatek", aanslagnummer: "Numer decyzji", belastingjaar: "Rok", bedrag: "Kwota" },
+    sections: { algemeen: "Ogólne", adres: "Adres", inkomen: "Dochód" },
+    f: { bsn: "BSN", naam: "Imię i nazwisko", geboortedatum: "Data urodzenia", straat_huisnummer: "Ulica i numer", postcode_plaats: "Kod pocztowy i miejscowość", werkgever: "Pracodawca", periode: "Okres", loon: "Wynagrodzenie", loonheffing: "Zaliczka na podatek" },
     warnTitle: "Słabo czytelny dokument: sprawdź dokładnie", warnFields: "Wątpliwe pola (zaznaczone na żółto)", warnText: "Sprawdź wszystkie dane z oryginałem.", draft: "Do sprawdzenia", approved: "Zatwierdzone", sent: "Załatwione", approve: "Zatwierdź", finish: "Wpisano w Fiscaal Gemak i złożono", by: "przez", saved: "Zapisano",
   },
   nl: {
     scan: "Scan document", scanning: "Document wordt uitgelezen…", unreadable: "Dit formaat kan niet worden uitgelezen. Vul de gegevens zelf in.", failed: "Uitlezen is niet gelukt.",
-    sections: { algemeen: "Algemeen", adres: "Adres", inkomen: "Inkomen", aanslag: "Aanslag" },
-    f: { bsn: "BSN", naam: "Naam", geboortedatum: "Geboortedatum", straat_huisnummer: "Straat en huisnummer", postcode_plaats: "Postcode en plaats", werkgever: "Werkgever", periode: "Periode", loon: "Loon", loonheffing: "Ingehouden loonheffing", aanslagnummer: "Aanslagnummer", belastingjaar: "Jaar", bedrag: "Bedrag" },
+    sections: { algemeen: "Algemeen", adres: "Adres", inkomen: "Inkomen" },
+    f: { bsn: "BSN", naam: "Naam", geboortedatum: "Geboortedatum", straat_huisnummer: "Straat en huisnummer", postcode_plaats: "Postcode en plaats", werkgever: "Werkgever", periode: "Periode", loon: "Loon", loonheffing: "Ingehouden loonheffing" },
     warnTitle: "Slecht leesbaar document: controleer extra goed", warnFields: "Twijfel bij (geel gemarkeerd)", warnText: "Vergelijk alle gegevens met het origineel.", draft: "Te controleren", approved: "Goedgekeurd", sent: "Afgehandeld", approve: "Goedkeuren", finish: "Ingevoerd in Fiscaal Gemak en ingediend", by: "door", saved: "Opgeslagen",
   },
 };

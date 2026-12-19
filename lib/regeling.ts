@@ -40,8 +40,8 @@ export const aiEnabled = () => Boolean(process.env.ANTHROPIC_API_KEY);
 const READABLE = ["application/pdf", "image/png", "image/jpeg"];
 export const canRead = (type: string) => READABLE.includes(type);
 
-export async function extractAssessment(docs: { mediaType: string; data: string }[]): Promise<{ assessment: Assessment; demo: boolean; onzeker: string[]; slecht: boolean }> {
-  if (!aiEnabled()) return { assessment: DEMO_ASSESSMENT, demo: true, onzeker: [], slecht: false };
+export async function extractAssessment(docs: { mediaType: string; data: string }[]): Promise<{ assessment: Assessment; demo: boolean; onzeker: string[]; slecht: boolean; teruggave: boolean }> {
+  if (!aiEnabled()) return { assessment: DEMO_ASSESSMENT, demo: true, onzeker: [], slecht: false, teruggave: false };
   const files: Anthropic.ContentBlockParam[] = docs.map((doc) =>
     doc.mediaType === "application/pdf"
       ? { type: "document", source: { type: "base64", media_type: "application/pdf", data: doc.data } }
@@ -57,7 +57,7 @@ export async function extractAssessment(docs: { mediaType: string; data: string 
         text:
           "Dit zijn de pagina's van één document van de Nederlandse Belastingdienst (meestal een aanslag). Geef ALLEEN een JSON-object terug met exact deze sleutels (allemaal tekst): " +
           Object.keys(EMPTY_ASSESSMENT).join(", ") +
-          ". bedrag als \"€ 1.234,56\" (het te betalen eindbedrag). Datums als DD-MM-JJJJ. naam/adres/postcode_plaats_op_aanslag: de geadresseerde bovenaan. antwoordadres: het adres van het belastingkantoor, op één regel. Laat een veld leeg (\"\") als het niet in het document staat; verzin niets. Voeg twee sleutels toe: \"leesbaarheid\" (\"goed\", \"matig\" of \"slecht\") en \"onzeker\" (lijst met sleutels van velden waarvan je het niet zeker weet).",
+          ". bedrag als \"€ 1.234,56\" (het te betalen eindbedrag). Datums als DD-MM-JJJJ. naam/adres/postcode_plaats_op_aanslag: de geadresseerde bovenaan. antwoordadres: het adres van het belastingkantoor, op één regel. Laat een veld leeg (\"\") als het niet in het document staat; verzin niets. Voeg drie sleutels toe: \"teruggave\" (\"ja\" als het eindbedrag te ontvangen is of een teruggave, \"nee\" als er betaald moet worden), \"leesbaarheid\" (\"goed\", \"matig\" of \"slecht\") en \"onzeker\" (lijst met sleutels van velden waarvan je het niet zeker weet).",
       }],
     }],
   });
@@ -68,9 +68,9 @@ export async function extractAssessment(docs: { mediaType: string; data: string 
     const out = { ...EMPTY_ASSESSMENT };
     for (const k of Object.keys(out) as (keyof Assessment)[]) out[k] = typeof parsed[k] === "string" ? (parsed[k] as string).slice(0, 200) : "";
     const onzeker = (Array.isArray(parsed.onzeker) ? parsed.onzeker : []).filter((k): k is string => typeof k === "string" && k in out);
-    return { assessment: out, demo: false, onzeker, slecht: parsed.leesbaarheid === "slecht" || parsed.leesbaarheid === "matig" };
+    return { assessment: out, demo: false, onzeker, slecht: parsed.leesbaarheid === "slecht" || parsed.leesbaarheid === "matig", teruggave: parsed.teruggave === "ja" };
   } catch {
-    return { assessment: EMPTY_ASSESSMENT, demo: false, onzeker: [], slecht: false };
+    return { assessment: EMPTY_ASSESSMENT, demo: false, onzeker: [], slecht: false, teruggave: false };
   }
 }
 

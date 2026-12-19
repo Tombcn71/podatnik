@@ -19,12 +19,12 @@ const validPages = (raw: unknown, userId: string): Page[] =>
     .map((f) => ({ pathname: f.pathname, name: clean(f.name, 120), type: f.type }));
 
 /** Leest alle pagina's van de aanslag in één keer uit (alleen eigen bestanden). Lukt dat niet, dan blijven de velden leeg om zelf in te vullen. */
-export async function leesAanslag(input: { pages: Page[] }): Promise<{ ok: true; assessment: Assessment; demo: boolean; readable: boolean; onzeker: string[]; slecht: boolean } | { ok: false }> {
+export async function leesAanslag(input: { pages: Page[] }): Promise<{ ok: true; assessment: Assessment; demo: boolean; readable: boolean; onzeker: string[]; slecht: boolean; teruggave: boolean } | { ok: false }> {
   const user = await ensureUser();
   if (!user) return { ok: false };
   const pages = validPages(input.pages, user.id);
   if (!pages.length) return { ok: false };
-  const empty = { ok: true as const, assessment: EMPTY_ASSESSMENT, demo: false, readable: false, onzeker: [], slecht: false };
+  const empty = { ok: true as const, assessment: EMPTY_ASSESSMENT, demo: false, readable: false, onzeker: [], slecht: false, teruggave: false };
   if (!pages.every((p) => canRead(p.type))) return empty;
   try {
     const docs: { mediaType: string; data: string }[] = [];

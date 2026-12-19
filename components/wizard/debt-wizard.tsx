@@ -19,7 +19,7 @@ const EMPTY: A = { aanslagnummer: "", belastingsoort: "", belastingjaar: "", bed
 
 const TEXT = {
   pl: {
-    page: "Strona", pagesTitle: "Strony listu", remove: "Usuń", checkExtra: "Dokument jest słabo czytelny: sprawdź wszystkie dane bardzo dokładnie.",
+    refund: "To jest zwrot podatku, nie kwota do zapłaty. Nie trzeba prosić o raty. Wgraj inny dokument (decyzję z kwotą do zapłaty).", page: "Strona", pagesTitle: "Strony listu", remove: "Usuń", checkExtra: "Dokument jest słabo czytelny: sprawdź wszystkie dane bardzo dokładnie.",
     s0: "Wgraj decyzję lub pismo z Belastingdienst", s0Hint: "PDF, JPG lub PNG, do 15 MB.", reading: "Odczytujemy dokument…", unreadable: "Nie udało się odczytać dokumentu. Uzupełnij dane ręcznie.",
     demo: "Przykładowe dane (odczyt AI jeszcze nie jest włączony). Sprawdź i popraw.", fileError: "Ten plik nie jest obsługiwany lub jest za duży.",
     s1: "Sprawdź dane i wybierz raty",
@@ -28,7 +28,7 @@ const TEXT = {
     confirm: "Potwierdzam, że dane są prawidłowe.", notice: "Księgowy sprawdzi wniosek i pismo do Belastingdienst, zanim cokolwiek zostanie wysłane.", error: "Nie udało się zapisać. Spróbuj ponownie.",
   },
   nl: {
-    page: "Pagina", pagesTitle: "Pagina's van de brief", remove: "Verwijderen", checkExtra: "Het document is slecht leesbaar: controleer alle gegevens extra goed.",
+    refund: "Dit is een teruggave en geen bedrag om te betalen. Een betalingsregeling is niet nodig. Upload een ander document (een aanslag met een bedrag om te betalen).", page: "Pagina", pagesTitle: "Pagina's van de brief", remove: "Verwijderen", checkExtra: "Het document is slecht leesbaar: controleer alle gegevens extra goed.",
     s0: "Upload de aanslag of brief van de Belastingdienst", s0Hint: "PDF, JPG of PNG, tot 15 MB.", reading: "Document wordt uitgelezen…", unreadable: "Het document kon niet worden uitgelezen. Vul de gegevens zelf in.",
     demo: "Voorbeeldgegevens (uitlezen met AI staat nog niet aan). Controleer en pas aan.", fileError: "Dit bestand wordt niet ondersteund of is te groot.",
     s1: "Controleer de gegevens en kies de termijnen",
@@ -52,6 +52,7 @@ export function DebtWizard() {
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState("");
   const [quality, setQuality] = useState<{ onzeker: string[]; slecht: boolean }>({ onzeker: [], slecht: false });
+  const [refund, setRefund] = useState(false);
   const [months, setMonths] = useState(6);
   const [first, setFirst] = useState("");
   const [confirmed, setConfirmed] = useState(false);
@@ -80,6 +81,7 @@ export function DebtWizard() {
     if (g.ok) {
       setA({ ...EMPTY, ...g.assessment });
       setQuality({ onzeker: g.onzeker, slecht: g.slecht });
+      setRefund(g.teruggave);
       setNote(!g.readable ? x.unreadable : g.demo ? x.demo : g.slecht || g.onzeker.length ? x.checkExtra : "");
     } else setNote(x.unreadable);
     setBusy(false);
@@ -87,7 +89,7 @@ export function DebtWizard() {
   }
 
   const bedrag = toNumber(a.bedrag);
-  const valid = bedrag > 0;
+  const valid = bedrag > 0 && !refund;
   const submit = async () => {
     if (step === 0) return pages.length && !busy ? void readAll() : undefined;
     if (step === 1) return valid ? setStep(2) : undefined;
@@ -123,6 +125,7 @@ export function DebtWizard() {
         <>
           <h2 className="text-2xl font-extrabold">{x.s1}</h2>
           {note && <p role="status" className="mb-2 text-sm font-semibold text-navy">{note}</p>}
+          {refund && <p role="alert" className="mb-3 rounded-lg border border-amber-400 bg-amber-50 p-4 text-sm font-semibold text-amber-950">{x.refund}</p>}
           <div className="grid gap-x-4 sm:grid-cols-2">
             {ORDER.map((k) => (
               <Field key={k} label={x.f[k]} htmlFor={k}>

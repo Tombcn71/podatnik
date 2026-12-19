@@ -6,7 +6,6 @@ export const SECTIES = [
   { id: "algemeen", velden: ["bsn", "naam", "geboortedatum"] },
   { id: "adres", velden: ["straat_huisnummer", "postcode_plaats"] },
   { id: "inkomen", velden: ["werkgever", "periode", "loon", "loonheffing"] },
-  { id: "aanslag", velden: ["aanslagnummer", "belastingjaar", "bedrag"] },
 ] as const;
 
 export const VELDEN = SECTIES.flatMap((s) => s.velden);
@@ -56,8 +55,8 @@ export async function leesDocument(docs: { mediaType: string; data: string }[]):
       content: [...files, {
         type: "text",
         text:
-          "Dit zijn de pagina's of bestanden van een jaaropgaaf en/of een aanslag inkomstenbelasting. Combineer ze tot één stel gegevens. Geef ALLEEN een JSON-object terug met exact deze sleutels (allemaal tekst): " + VELDEN.join(", ") +
-          ". bsn: 9 cijfers. naam: voorletters en achternaam. geboortedatum als DD-MM-JJJJ. straat_huisnummer en postcode_plaats: het adres van de belastingplichtige. werkgever, periode, loon en loonheffing: uit een jaaropgaaf (bedragen als \"€ 1.234,56\"). aanslagnummer, belastingjaar en bedrag (het eindbedrag: te betalen of te ontvangen): uit een aanslag. " +
+          "Dit zijn de pagina's of bestanden van een jaaropgaaf of een ander document voor de aangifte inkomstenbelasting. Combineer ze tot één stel gegevens. Geef ALLEEN een JSON-object terug met exact deze sleutels (allemaal tekst): " + VELDEN.join(", ") +
+          ". bsn: 9 cijfers. naam: voorletters en achternaam. geboortedatum als DD-MM-JJJJ. straat_huisnummer en postcode_plaats: het adres van de belastingplichtige. werkgever, periode, loon en loonheffing: uit een jaaropgaaf (bedragen als \"€ 1.234,56\"). " +
           "Laat een veld leeg (\"\") als het niet in het document staat; verzin niets. Voeg daarnaast twee sleutels toe: \"leesbaarheid\" (\"goed\", \"matig\" of \"slecht\": hoe scherp en leesbaar is het document) en \"onzeker\" (een lijst met sleutels van velden waarvan je het niet zeker weet, bijvoorbeeld omdat cijfers vaag zijn).",
       }],
     }],
