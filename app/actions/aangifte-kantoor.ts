@@ -27,26 +27,30 @@ export async function loadVelden(fileId: string): Promise<{ uit: Uitlezing | nul
   return { uit: r.enc ? cleanUitlezing(JSON.parse(decrypt(r.enc))) : null, status: r.status, approvedBy: r.by };
 }
 
-/** Document uitlezen met Claude en versleuteld bewaren. */
+/** Alle bestanden van het dossier samen uitlezen met Claude en versleuteld bewaren (bij elk bestand van het dossier). */
 export async function scanDocument(fileId: string): Promise<{ ok: true; uit: Uitlezing; leesbaar: boolean } | { ok: false }> {
   const user = await office();
   if (!user || !isId(fileId)) return { ok: false };
-  const [f] = await db.select({ key: jaaropgaven.fileKey, type: jaaropgaven.contentType, status: dossiers.status }).from(jaaropgaven).innerJoin(dossiers, eq(dossiers.id, jaaropgaven.dossierId)).where(eq(jaaropgaven.id, fileId));
-  if (!f?.key || !f.type || locked(f.status)) return { ok: false };
+  const [first] = await db.select({ dossierId: jaaropgaven.dossierId, status: dossiers.status }).from(jaaropgaven).innerJoin(dossiers, eq(dossiers.id, jaaropgaven.dossierId)).where(eq(jaaropgaven.id, fileId));
+  if (!first || locked(first.status)) return { ok: false };
+  const files = await db.select({ key: jaaropgaven.fileKey, type: jaaropgaven.contentType }).from(jaaropgaven).where(eq(jaaropgaven.dossierId, first.dossierId)).orderBy(jaaropgaven.createdAt);
+  const leesbaar = files.length > 0 && files.every((f) => f.key && f.type && canRead(f.type));
   let uit = LEEG_UITLEZING;
-  const leesbaar = canRead(f.type);
   if (leesbaar) {
     try {
-      const blob = await get(f.key, { access: "private" });
-      if (!blob || blob.statusCode !== 200) return { ok: false };
-      const buf = Buffer.from(await new Response(blob.stream).arrayBuffer());
-      uit = await leesDocument({ mediaType: f.type, data: buf.toString("base64") });
+      const docs: { mediaType: string; data: string }[] = [];
+      for (const f of files.slice(0, 8)) {
+        const blob = await get(f.key!, { access: "private" });
+        if (!blob || blob.statusCode !== 200) return { ok: false };
+        docs.push({ mediaType: f.type!, data: Buffer.from(await new Response(blob.stream).arrayBuffer()).toString("base64") });
+      }
+      uit = await leesDocument(docs);
     } catch {
       return { ok: false };
     }
   }
-  await db.update(jaaropgaven).set({ uitgelezenEnc: encrypt(JSON.stringify(uit)) }).where(eq(jaaropgaven.id, fileId));
-  await db.insert(auditLog).values({ userId: user.id, action: "document.scan", meta: { fileId } });
+  await db.update(jaaropgaven).set({ uitgelezenEnc: encrypt(JSON.stringify(uit)) }).where(eq(jaaropgaven.dossierId, first.dossierId));
+  await db.insert(auditLog).values({ userId: user.id, action: "document.scan", dossierId: first.dossierId, meta: { bestanden: files.length } });
   return { ok: true, uit, leesbaar };
 }
 
@@ -54,9 +58,9 @@ export async function scanDocument(fileId: string): Promise<{ ok: true; uit: Uit
 export async function saveVelden(fileId: string, raw: Uitlezing) {
   const user = await office();
   if (!user || !isId(fileId)) return { ok: false as const };
-  const [f] = await db.select({ status: dossiers.status }).from(jaaropgaven).innerJoin(dossiers, eq(dossiers.id, jaaropgaven.dossierId)).where(eq(jaaropgaven.id, fileId));
+  const [f] = await db.select({ status: dossiers.status, dossierId: jaaropgaven.dossierId }).from(jaaropgaven).innerJoin(dossiers, eq(dossiers.id, jaaropgaven.dossierId)).where(eq(jaaropgaven.id, fileId));
   if (!f || locked(f.status)) return { ok: false as const };
-  await db.update(jaaropgaven).set({ uitgelezenEnc: encrypt(JSON.stringify(cleanUitlezing(raw))) }).where(eq(jaaropgaven.id, fileId));
+  await db.update(jaaropgaven).set({ uitgelezenEnc: encrypt(JSON.stringify(cleanUitlezing(raw))) }).where(eq(jaaropgaven.dossierId, f.dossierId));
   return { ok: true as const };
 }
 

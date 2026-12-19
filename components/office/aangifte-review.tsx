@@ -35,7 +35,8 @@ const TEXT = {
   },
 };
 
-export function AangifteReview({ file }: { file: ReviewFile }) {
+export function AangifteReview({ files }: { files: ReviewFile[] }) {
+  const file = files[0];
   const { locale } = useLocale();
   const x = TEXT[locale];
   const router = useRouter();
@@ -73,14 +74,18 @@ export function AangifteReview({ file }: { file: ReviewFile }) {
 
       <div className="grid gap-6 xl:grid-cols-2">
         <section aria-label={file.name} className="rounded-xl border bg-muted/30 p-5">
-          <h2 className="mb-3 truncate text-lg font-extrabold">{file.name}</h2>
-          <div className="mx-auto max-w-[640px] overflow-hidden rounded-md border bg-white shadow-sm">
-            {file.type?.startsWith("image/") ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={`/api/jaaropgaaf/${file.id}`} alt={file.name} className="block h-auto w-full" />
-            ) : (
-              <object data={`/api/jaaropgaaf/${file.id}`} type={file.type ?? "application/pdf"} className="h-[780px] w-full" aria-label={file.name} />
-            )}
+          <h2 className="mb-3 truncate text-lg font-extrabold">{file.name}{files.length > 1 ? ` (+${files.length - 1})` : ""}</h2>
+          <div className="space-y-4">
+            {files.map((f, i) => (
+              <div key={f.id} className="mx-auto max-w-[640px] overflow-hidden rounded-md border bg-white shadow-sm">
+                {f.type?.startsWith("image/") ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={`/api/jaaropgaaf/${f.id}`} alt={`${f.name} (${i + 1})`} className="block h-auto w-full" />
+                ) : (
+                  <object data={`/api/jaaropgaaf/${f.id}`} type={f.type ?? "application/pdf"} className="h-[780px] w-full" aria-label={f.name} />
+                )}
+              </div>
+            ))}
           </div>
         </section>
 

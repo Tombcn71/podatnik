@@ -24,12 +24,12 @@ export default async function OverviewPage({ params, searchParams }: { params: P
   const { file: id } = await searchParams;
 
   const rows = await db
-    .select({ id: jaaropgaven.id, name: jaaropgaven.bestandsnaam, type: jaaropgaven.contentType, createdAt: jaaropgaven.createdAt, status: dossiers.status, intake: dossiers.intake, email: users.email })
+    .select({ id: jaaropgaven.id, dossierId: jaaropgaven.dossierId, ctype: jaaropgaven.contentType, name: jaaropgaven.bestandsnaam, type: jaaropgaven.contentType, createdAt: jaaropgaven.createdAt, status: dossiers.status, intake: dossiers.intake, email: users.email })
     .from(jaaropgaven)
     .innerJoin(dossiers, eq(dossiers.id, jaaropgaven.dossierId))
     .innerJoin(users, eq(users.id, dossiers.userId))
-    .orderBy(desc(jaaropgaven.createdAt))
-    .limit(30);
+    .orderBy(jaaropgaven.createdAt)
+    .limit(100);
 
   const regs = await db
     .select({ id: regelingen.id, aanslag: regelingen.aanslag, email: users.email, createdAt: regelingen.createdAt, status: regelingen.status, bedrag: regelingen.bedrag, termijnen: regelingen.termijnen })
@@ -39,12 +39,15 @@ export default async function OverviewPage({ params, searchParams }: { params: P
     .limit(30);
 
   const selected = id ? rows.find((r) => r.id === id) : undefined;
+  // één rij per dossier: de oudste foto of pagina staat voorop
+  const perDossier = rows.filter((r, i) => rows.findIndex((q) => q.dossierId === r.dossierId) === i).reverse();
   if (selected) {
-    const file: ReviewFile = { id: selected.id, name: selected.name ?? "document", type: selected.type };
+    const files: ReviewFile[] = rows.filter((r) => r.dossierId === selected.dossierId).map((r) => ({ id: r.id, name: r.name ?? "document", type: r.type }));
+    const file = files[0];
     return (
       <div className="px-5 py-8 md:px-8">
         <Link href={`${prefix}/admin`} className="mb-4 inline-block text-sm font-semibold text-navy underline">{x.back}</Link>
-        <AangifteReview key={file.id} file={file} />
+        <AangifteReview key={file.id} files={files} />
       </div>
     );
   }
@@ -56,10 +59,10 @@ export default async function OverviewPage({ params, searchParams }: { params: P
       sub: `${x.regeling} · € ${r.bedrag} · ${r.termijnen}× · ${dateFmt(locale, r.createdAt)}`,
       date: r.createdAt.toISOString(), status: r.status, statusLabel: r.status === "concept" ? labels.controle : labels[r.status] ?? r.status,
     })),
-    ...rows.map((r): DocRow => ({
+    ...perDossier.map((r): DocRow => ({
       id: r.id, href: `${prefix}/admin?file=${r.id}`, soort: "aangifte",
       title: (r.intake as { name?: string } | null)?.name || r.email || x.unknown,
-      sub: `${r.name} · ${dateFmt(locale, r.createdAt)}`,
+      sub: `${r.name}${rows.filter((q) => q.dossierId === r.dossierId).length > 1 ? ` (+${rows.filter((q) => q.dossierId === r.dossierId).length - 1})` : ""} · ${dateFmt(locale, r.createdAt)}`,
       date: r.createdAt.toISOString(), status: r.status, statusLabel: labels[r.status] ?? r.status,
     })),
   ].sort((p, q) => q.date.localeCompare(p.date));

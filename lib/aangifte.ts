@@ -41,21 +41,22 @@ export const cleanUitlezing = (raw: unknown): Uitlezing => {
 
 export const canRead = (type: string) => ["application/pdf", "image/png", "image/jpeg"].includes(type);
 
-export async function leesDocument(doc: { mediaType: string; data: string }): Promise<Uitlezing> {
+export async function leesDocument(docs: { mediaType: string; data: string }[]): Promise<Uitlezing> {
   if (!process.env.ANTHROPIC_API_KEY) return LEEG_UITLEZING;
-  const file: Anthropic.ContentBlockParam =
+  const files: Anthropic.ContentBlockParam[] = docs.map((doc) =>
     doc.mediaType === "application/pdf"
       ? { type: "document", source: { type: "base64", media_type: "application/pdf", data: doc.data } }
-      : { type: "image", source: { type: "base64", media_type: doc.mediaType as "image/png" | "image/jpeg", data: doc.data } };
+      : { type: "image", source: { type: "base64", media_type: doc.mediaType as "image/png" | "image/jpeg", data: doc.data } },
+  );
   const r = await new Anthropic().messages.create({
     model: "claude-haiku-5-5",
     max_tokens: 1500,
     messages: [{
       role: "user",
-      content: [file, {
+      content: [...files, {
         type: "text",
         text:
-          "Dit is een jaaropgaaf of een aanslag inkomstenbelasting van de Belastingdienst. Geef ALLEEN een JSON-object terug met exact deze sleutels (allemaal tekst): " + VELDEN.join(", ") +
+          "Dit zijn de pagina's of bestanden van een jaaropgaaf en/of een aanslag inkomstenbelasting. Combineer ze tot één stel gegevens. Geef ALLEEN een JSON-object terug met exact deze sleutels (allemaal tekst): " + VELDEN.join(", ") +
           ". bsn: 9 cijfers. naam: voorletters en achternaam. geboortedatum als DD-MM-JJJJ. straat_huisnummer en postcode_plaats: het adres van de belastingplichtige. werkgever, periode, loon en loonheffing: uit een jaaropgaaf (bedragen als \"€ 1.234,56\"). aanslagnummer, belastingjaar en bedrag (het eindbedrag: te betalen of te ontvangen): uit een aanslag. " +
           "Laat een veld leeg (\"\") als het niet in het document staat; verzin niets. Voeg daarnaast twee sleutels toe: \"leesbaarheid\" (\"goed\", \"matig\" of \"slecht\": hoe scherp en leesbaar is het document) en \"onzeker\" (een lijst met sleutels van velden waarvan je het niet zeker weet, bijvoorbeeld omdat cijfers vaag zijn).",
       }],
