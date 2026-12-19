@@ -87,6 +87,14 @@ export const regelingen = pgTable("regelingen", {
   bedrag: integer("bedrag").notNull(),
   termijnen: integer("termijnen").notNull(),
   referentie: text("referentie"),
+  /** Uitgelezen gegevens van de aanslag, de berekende termijnen en de opgestelde brief (zoals in Taskovsky). */
+  aanslag: jsonb("aanslag"),
+  eersteTermijn: text("eerste_termijn"),
+  brief: text("brief"),
+  waarschuwingen: jsonb("waarschuwingen"),
+  fileKey: text("file_key"),
+  bestandsnaam: text("bestandsnaam"),
+  contentType: text("content_type"),
   status: text("status").notNull().default("concept"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });

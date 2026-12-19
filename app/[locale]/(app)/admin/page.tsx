@@ -5,15 +5,15 @@ import { notFound } from "next/navigation";
 import { IntakeFlow, type IntakeFile } from "@/components/office/intake-flow";
 import { buttonVariants } from "@/components/ui/button";
 import { db } from "@/lib/db";
-import { dossiers, jaaropgaven, users } from "@/lib/db/schema";
+import { dossiers, jaaropgaven, regelingen, users } from "@/lib/db/schema";
 import { isLocale } from "@/lib/i18n/config";
 import { dateFmt, prefixFor } from "@/lib/office-util";
 import { requireOffice } from "@/lib/require-office";
 import { cn } from "@/lib/utils";
 
 const TEXT = {
-  pl: { title: "Nowe dokumenty", scan: "Skanuj", back: "← Wszystkie dokumenty", unknown: "Klient" },
-  nl: { title: "Binnengekomen documenten", scan: "Scan", back: "← Alle documenten", unknown: "Klant" },
+  pl: { title: "Nowe dokumenty", scan: "Skanuj", back: "← Wszystkie dokumenty", unknown: "Klient", regeling: "Raty", open: "Otwórz" },
+  nl: { title: "Binnengekomen documenten", scan: "Scan", back: "← Alle documenten", unknown: "Klant", regeling: "Betalingsregeling", open: "Openen" },
 };
 
 export default async function OverviewPage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ file?: string }> }) {
@@ -32,6 +32,13 @@ export default async function OverviewPage({ params, searchParams }: { params: P
     .orderBy(desc(jaaropgaven.createdAt))
     .limit(30);
 
+  const regs = await db
+    .select({ id: regelingen.id, aanslag: regelingen.aanslag, email: users.email, createdAt: regelingen.createdAt, bedrag: regelingen.bedrag, termijnen: regelingen.termijnen })
+    .from(regelingen)
+    .innerJoin(users, eq(users.id, regelingen.userId))
+    .orderBy(desc(regelingen.createdAt))
+    .limit(30);
+
   const selected = id ? rows.find((r) => r.id === id) : undefined;
   if (selected) {
     const file: IntakeFile = { id: selected.id, name: selected.name ?? "document", type: selected.type };
@@ -42,7 +49,7 @@ export default async function OverviewPage({ params, searchParams }: { params: P
       </div>
     );
   }
-  if (rows.length === 0) {
+  if (rows.length === 0 && regs.length === 0) {
     return (
       <div className="px-5 py-8 md:px-8">
         <IntakeFlow key="upload" />
@@ -53,6 +60,18 @@ export default async function OverviewPage({ params, searchParams }: { params: P
     <div className="px-5 py-8 md:px-8">
       <h1 className="mb-5 text-2xl font-extrabold">{x.title}</h1>
       <ul className="divide-y rounded-xl border">
+        {regs.map((r) => (
+          <li key={r.id} className="flex items-center justify-between gap-4 px-5 py-4">
+            <div className="flex min-w-0 items-center gap-3">
+              <FileTextIcon className="size-5 shrink-0 text-brand-orange" />
+              <div className="min-w-0">
+                <p className="truncate font-bold">{(r.aanslag as { naam_op_aanslag?: string } | null)?.naam_op_aanslag || r.email || x.unknown}</p>
+                <p className="truncate text-sm text-muted-foreground">{x.regeling} · € {r.bedrag} · {r.termijnen}× · {dateFmt(locale, r.createdAt)}</p>
+              </div>
+            </div>
+            <Link href={`${prefix}/admin/regeling/${r.id}`} className={cn(buttonVariants(), "h-10 shrink-0 rounded-lg px-5 font-bold")}>{x.open}</Link>
+          </li>
+        ))}
         {rows.map((r) => (
           <li key={r.id} className="flex items-center justify-between gap-4 px-5 py-4">
             <div className="flex min-w-0 items-center gap-3">
