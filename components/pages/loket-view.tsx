@@ -2,12 +2,12 @@
 
 import Link from "next/link";
 import { useHref, useLocale } from "@/components/providers/locale-provider";
-import { BriefUpload } from "@/components/pages/brief-upload";
+import { CameraIcon } from "lucide-react";
 import { INSTANTIES, INSTANTIE_NAAM, soortenVan } from "@/lib/zaken";
 
 const TEXT = {
-  pl: { title: "Wszystkie sprawy w jednym miejscu", brief: "Dostałem list", briefText: "Zrób zdjęcie. Sami rozpoznamy, od kogo jest i co możesz zrobić.", or: "Albo wybierz, co chcesz załatwić" },
-  nl: { title: "Alles op één plek", brief: "Ik heb een brief gekregen", briefText: "Maak een foto. We herkennen zelf van wie hij is en wat je kunt doen.", or: "Of kies wat je wilt regelen" },
+  pl: { title: "Wszystkie sprawy w jednym miejscu", brief: "Dostałem list", briefText: "Zrób zdjęcie lub wgraj dokument. My zajmiemy się resztą.", or: "Albo wybierz, co chcesz załatwić" },
+  nl: { title: "Alles op één plek", brief: "Ik heb een brief gekregen", briefText: "Maak een foto of upload een document. Wij regelen de rest.", or: "Of kies wat je wilt regelen" },
 };
 
 export function LoketView() {
@@ -17,7 +17,10 @@ export function LoketView() {
   return (
     <div className="mx-auto max-w-4xl px-5 py-8 md:px-8">
       <h1 className="text-3xl font-extrabold">{x.title}</h1>
-      <BriefUpload authority="" />
+      <Link href={href("/zaak/brief")} className="mt-6 inline-flex w-full max-w-md items-center gap-4 rounded-xl border-2 border-navy bg-background p-6 text-navy hover:bg-navy/5">
+        <CameraIcon className="size-8 shrink-0" />
+        <span><b className="block text-lg">{x.brief}</b><span className="text-sm">{x.briefText}</span></span>
+      </Link>
       <p className="mt-10 mb-4 text-sm font-bold tracking-wider text-muted-foreground uppercase">{x.or}</p>
       <div className="space-y-8">
         {INSTANTIES.map((i) => (

@@ -2,7 +2,7 @@
 
 import { upload } from "@vercel/blob/client";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { bekijkBrief, leesZaak, saveZaak } from "@/app/actions/zaak";
 import { useHref, useLocale } from "@/components/providers/locale-provider";
 import { Button } from "@/components/ui/button";
@@ -12,7 +12,6 @@ import { Slider } from "@/components/ui/slider";
 import { PhotoInput } from "@/components/wizard/photo-input";
 import { Field, WizardShell } from "@/components/wizard/wizard-shell";
 import { euro } from "@/lib/format";
-import { takePending } from "@/lib/pending-upload";
 import { safeName, UPLOAD_MAX_BYTES, UPLOAD_TYPES } from "@/lib/upload";
 import { useUserId } from "@/lib/use-user-id";
 import { INSTANTIE_NAAM, soortById, velden, type Soort } from "@/lib/zaken";
@@ -66,24 +65,6 @@ export function ZaakWizard({ soortId }: { soortId?: string }) {
   const [naam, setNaam] = useState("");
   const [agree, setAgree] = useState(false);
   const [saveError, setSaveError] = useState(false);
-
-  // Brief die op een landingspagina is geüpload: meteen doorlezen.
-  const [auto, setAuto] = useState(false);
-  useEffect(() => {
-    if (soortId) return;
-    const p = takePending();
-    if (p.length) {
-      setPages(p);
-      setAuto(true);
-    }
-  }, [soortId]);
-  useEffect(() => {
-    if (auto && pages.length && userId) {
-      setAuto(false);
-      void next0();
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [auto, pages, userId]);
 
   async function onFile(f: File | undefined) {
     if (!f || !userId) return;
