@@ -63,7 +63,7 @@ export function CategoryView({ id }: { id: CategoryId }) {
       <h1 className="mt-4 text-4xl font-extrabold md:text-5xl">{c.name}<Accent /></h1>
       <p className="mt-4 max-w-xl text-[17px] text-muted-foreground">{c.desc}</p>
 
-      <Link href={href("/zaak/brief")} className="mt-6 flex items-center gap-4 rounded-xl border-2 border-navy bg-background p-5 text-navy hover:bg-navy/5">
+      <Link href={href("/zaak/brief")} className="mt-6 inline-flex w-full max-w-md items-center gap-4 rounded-xl border-2 border-navy bg-background p-5 text-navy hover:bg-navy/5">
         <CameraIcon className="size-8 shrink-0" />
         <span><b className="block text-lg">{x.brief(c.authority)}</b><span className="text-sm">{x.briefText}</span></span>
       </Link>

@@ -17,7 +17,7 @@ export function LoketView() {
   return (
     <div className="mx-auto max-w-4xl px-5 py-8 md:px-8">
       <h1 className="text-3xl font-extrabold">{x.title}</h1>
-      <Link href={href("/zaak/brief")} className="mt-6 flex items-center gap-4 rounded-xl border-2 border-navy bg-background p-6 text-navy hover:bg-navy/5">
+      <Link href={href("/zaak/brief")} className="mt-6 inline-flex w-full max-w-md items-center gap-4 rounded-xl border-2 border-navy bg-background p-6 text-navy hover:bg-navy/5">
         <CameraIcon className="size-9 shrink-0" />
         <span><b className="block text-xl">{x.brief}</b><span className="text-sm">{x.briefText}</span></span>
       </Link>
