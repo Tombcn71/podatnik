@@ -19,10 +19,30 @@ export const clean = (raw: unknown): Velden => {
   return Object.fromEntries(VELDEN.map((k) => [k, typeof o[k] === "string" ? (o[k] as string).trim().slice(0, 200) : ""])) as Velden;
 };
 
+export type Uitlezing = { velden: Velden; onzeker: Veld[]; leesbaarheid: "goed" | "matig" | "slecht" };
+export const LEEG_UITLEZING: Uitlezing = { velden: LEEG, onzeker: [], leesbaarheid: "goed" };
+
+/** Elfproef op het BSN: een misgelezen cijfer valt hier bijna altijd door. */
+export const bsnKlopt = (v: string) => {
+  if (!/^\d{9}$/.test(v)) return false;
+  const d = v.split("").map(Number);
+  return (d.slice(0, 8).reduce((s, n, i) => s + n * (9 - i), 0) - d[8]) % 11 === 0;
+};
+
+export const cleanUitlezing = (raw: unknown): Uitlezing => {
+  const o = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
+  const heeftVelden = o.velden && typeof o.velden === "object";
+  const velden = clean(heeftVelden ? o.velden : raw);
+  const onzeker = (Array.isArray(o.onzeker) ? o.onzeker : []).filter((k): k is Veld => (VELDEN as readonly string[]).includes(k as string));
+  if (velden.bsn && !bsnKlopt(velden.bsn) && !onzeker.includes("bsn")) onzeker.push("bsn");
+  const l = o.leesbaarheid === "matig" || o.leesbaarheid === "slecht" ? o.leesbaarheid : "goed";
+  return { velden, onzeker, leesbaarheid: l };
+};
+
 export const canRead = (type: string) => ["application/pdf", "image/png", "image/jpeg"].includes(type);
 
-export async function leesDocument(doc: { mediaType: string; data: string }): Promise<Velden> {
-  if (!process.env.ANTHROPIC_API_KEY) return LEEG;
+export async function leesDocument(doc: { mediaType: string; data: string }): Promise<Uitlezing> {
+  if (!process.env.ANTHROPIC_API_KEY) return LEEG_UITLEZING;
   const file: Anthropic.ContentBlockParam =
     doc.mediaType === "application/pdf"
       ? { type: "document", source: { type: "base64", media_type: "application/pdf", data: doc.data } }
@@ -37,14 +57,15 @@ export async function leesDocument(doc: { mediaType: string; data: string }): Pr
         text:
           "Dit is een jaaropgaaf of een aanslag inkomstenbelasting van de Belastingdienst. Geef ALLEEN een JSON-object terug met exact deze sleutels (allemaal tekst): " + VELDEN.join(", ") +
           ". bsn: 9 cijfers. naam: voorletters en achternaam. geboortedatum als DD-MM-JJJJ. straat_huisnummer en postcode_plaats: het adres van de belastingplichtige. werkgever, periode, loon en loonheffing: uit een jaaropgaaf (bedragen als \"€ 1.234,56\"). aanslagnummer, belastingjaar en bedrag (het eindbedrag: te betalen of te ontvangen): uit een aanslag. " +
-          "Laat een veld leeg (\"\") als het niet in het document staat; verzin niets.",
+          "Laat een veld leeg (\"\") als het niet in het document staat; verzin niets. Voeg daarnaast twee sleutels toe: \"leesbaarheid\" (\"goed\", \"matig\" of \"slecht\": hoe scherp en leesbaar is het document) en \"onzeker\" (een lijst met sleutels van velden waarvan je het niet zeker weet, bijvoorbeeld omdat cijfers vaag zijn).",
       }],
     }],
   });
   const text = r.content.filter((b): b is Anthropic.TextBlock => b.type === "text").map((b) => b.text).join("");
   try {
-    return clean(JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1)));
+    const o = JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1)) as Record<string, unknown>;
+    return cleanUitlezing({ velden: o, onzeker: o.onzeker, leesbaarheid: o.leesbaarheid });
   } catch {
-    return LEEG;
+    return LEEG_UITLEZING;
   }
 }

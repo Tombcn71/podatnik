@@ -40,8 +40,8 @@ export const aiEnabled = () => Boolean(process.env.ANTHROPIC_API_KEY);
 const READABLE = ["application/pdf", "image/png", "image/jpeg"];
 export const canRead = (type: string) => READABLE.includes(type);
 
-export async function extractAssessment(doc: { mediaType: string; data: string }): Promise<{ assessment: Assessment; demo: boolean }> {
-  if (!aiEnabled()) return { assessment: DEMO_ASSESSMENT, demo: true };
+export async function extractAssessment(doc: { mediaType: string; data: string }): Promise<{ assessment: Assessment; demo: boolean; onzeker: string[]; slecht: boolean }> {
+  if (!aiEnabled()) return { assessment: DEMO_ASSESSMENT, demo: true, onzeker: [], slecht: false };
   const file: Anthropic.ContentBlockParam =
     doc.mediaType === "application/pdf"
       ? { type: "document", source: { type: "base64", media_type: "application/pdf", data: doc.data } }
@@ -56,7 +56,7 @@ export async function extractAssessment(doc: { mediaType: string; data: string }
         text:
           "Dit is een document van de Nederlandse Belastingdienst (meestal een aanslag). Geef ALLEEN een JSON-object terug met exact deze sleutels (allemaal tekst): " +
           Object.keys(EMPTY_ASSESSMENT).join(", ") +
-          ". bedrag als \"€ 1.234,56\" (het te betalen eindbedrag). Datums als DD-MM-JJJJ. naam/adres/postcode_plaats_op_aanslag: de geadresseerde bovenaan. antwoordadres: het adres van het belastingkantoor, op één regel. Laat een veld leeg (\"\") als het niet in het document staat; verzin niets.",
+          ". bedrag als \"€ 1.234,56\" (het te betalen eindbedrag). Datums als DD-MM-JJJJ. naam/adres/postcode_plaats_op_aanslag: de geadresseerde bovenaan. antwoordadres: het adres van het belastingkantoor, op één regel. Laat een veld leeg (\"\") als het niet in het document staat; verzin niets. Voeg twee sleutels toe: \"leesbaarheid\" (\"goed\", \"matig\" of \"slecht\") en \"onzeker\" (lijst met sleutels van velden waarvan je het niet zeker weet).",
       }],
     }],
   });
@@ -66,9 +66,10 @@ export async function extractAssessment(doc: { mediaType: string; data: string }
     const parsed = JSON.parse(json) as Record<string, unknown>;
     const out = { ...EMPTY_ASSESSMENT };
     for (const k of Object.keys(out) as (keyof Assessment)[]) out[k] = typeof parsed[k] === "string" ? (parsed[k] as string).slice(0, 200) : "";
-    return { assessment: out, demo: false };
+    const onzeker = (Array.isArray(parsed.onzeker) ? parsed.onzeker : []).filter((k): k is string => typeof k === "string" && k in out);
+    return { assessment: out, demo: false, onzeker, slecht: parsed.leesbaarheid === "slecht" || parsed.leesbaarheid === "matig" };
   } catch {
-    return { assessment: EMPTY_ASSESSMENT, demo: false };
+    return { assessment: EMPTY_ASSESSMENT, demo: false, onzeker: [], slecht: false };
   }
 }
 

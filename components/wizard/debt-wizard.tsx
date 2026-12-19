@@ -48,6 +48,7 @@ export function DebtWizard() {
   const [file, setFile] = useState<{ pathname: string; name: string; type: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState("");
+  const [quality, setQuality] = useState<{ onzeker: string[]; slecht: boolean }>({ onzeker: [], slecht: false });
   const [months, setMonths] = useState(6);
   const [first, setFirst] = useState("");
   const [confirmed, setConfirmed] = useState(false);
@@ -65,6 +66,7 @@ export function DebtWizard() {
       const g = await leesAanslag({ pathname: r.pathname, type: f.type });
       if (g.ok) {
         setA({ ...EMPTY, ...g.assessment });
+        setQuality({ onzeker: g.onzeker, slecht: g.slecht });
         setNote(!g.readable ? x.unreadable : g.demo ? x.demo : "");
       } else setNote(x.unreadable);
       setStep(1);
@@ -81,7 +83,7 @@ export function DebtWizard() {
     if (step === 1) return valid ? setStep(2) : undefined;
     if (!confirmed) return;
     setSaveError(false);
-    const r = await saveRegeling({ assessment: a, termijnen: months, eerste: first, file: file ?? undefined });
+    const r = await saveRegeling({ assessment: a, termijnen: months, eerste: first, onzeker: quality.onzeker, slecht: quality.slecht, file: file ?? undefined });
     if (!r.ok) return setSaveError(true);
     router.push(href("/account?tab=cases"));
     router.refresh();

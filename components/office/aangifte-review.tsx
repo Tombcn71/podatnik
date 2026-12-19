@@ -7,7 +7,8 @@ import { approveDossier, finishDossier, loadVelden, saveVelden, scanDocument } f
 import { useLocale } from "@/components/providers/locale-provider";
 import { Button } from "@/components/ui/button";
 import { useSidebar } from "@/components/ui/sidebar";
-import type { Velden } from "@/lib/aangifte";
+import { AlertTriangleIcon } from "lucide-react";
+import type { Uitlezing } from "@/lib/aangifte";
 import { cn } from "@/lib/utils";
 
 export type ReviewFile = { id: string; name: string; type: string | null };
@@ -24,13 +25,13 @@ const TEXT = {
     scan: "Skanuj dokument", scanning: "Dokument jest odczytywany…", unreadable: "Tego formatu nie da się odczytać. Uzupełnij dane ręcznie.", failed: "Odczyt się nie powiódł.",
     sections: { algemeen: "Ogólne", adres: "Adres", inkomen: "Dochód", aanslag: "Decyzja" },
     f: { bsn: "BSN", naam: "Imię i nazwisko", geboortedatum: "Data urodzenia", straat_huisnummer: "Ulica i numer", postcode_plaats: "Kod pocztowy i miejscowość", werkgever: "Pracodawca", periode: "Okres", loon: "Wynagrodzenie", loonheffing: "Zaliczka na podatek", aanslagnummer: "Numer decyzji", belastingjaar: "Rok", bedrag: "Kwota" },
-    draft: "Do sprawdzenia", approved: "Zatwierdzone", sent: "Załatwione", approve: "Zatwierdź", finish: "Wpisano w Fiscaal Gemak i złożono", by: "przez", saved: "Zapisano",
+    warnTitle: "Słabo czytelny dokument: sprawdź dokładnie", warnFields: "Wątpliwe pola (zaznaczone na żółto)", warnText: "Sprawdź wszystkie dane z oryginałem.", draft: "Do sprawdzenia", approved: "Zatwierdzone", sent: "Załatwione", approve: "Zatwierdź", finish: "Wpisano w Fiscaal Gemak i złożono", by: "przez", saved: "Zapisano",
   },
   nl: {
     scan: "Scan document", scanning: "Document wordt uitgelezen…", unreadable: "Dit formaat kan niet worden uitgelezen. Vul de gegevens zelf in.", failed: "Uitlezen is niet gelukt.",
     sections: { algemeen: "Algemeen", adres: "Adres", inkomen: "Inkomen", aanslag: "Aanslag" },
     f: { bsn: "BSN", naam: "Naam", geboortedatum: "Geboortedatum", straat_huisnummer: "Straat en huisnummer", postcode_plaats: "Postcode en plaats", werkgever: "Werkgever", periode: "Periode", loon: "Loon", loonheffing: "Ingehouden loonheffing", aanslagnummer: "Aanslagnummer", belastingjaar: "Jaar", bedrag: "Bedrag" },
-    draft: "Te controleren", approved: "Goedgekeurd", sent: "Afgehandeld", approve: "Goedkeuren", finish: "Ingevoerd in Fiscaal Gemak en ingediend", by: "door", saved: "Opgeslagen",
+    warnTitle: "Slecht leesbaar document: controleer extra goed", warnFields: "Twijfel bij (geel gemarkeerd)", warnText: "Vergelijk alle gegevens met het origineel.", draft: "Te controleren", approved: "Goedgekeurd", sent: "Afgehandeld", approve: "Goedkeuren", finish: "Ingevoerd in Fiscaal Gemak en ingediend", by: "door", saved: "Opgeslagen",
   },
 };
 
@@ -39,14 +40,15 @@ export function AangifteReview({ file }: { file: ReviewFile }) {
   const x = TEXT[locale];
   const router = useRouter();
   const { setOpen } = useSidebar();
-  const [velden, setVelden] = useState<Velden | null>(null);
+  const [uit, setUit] = useState<Uitlezing | null>(null);
+  const velden = uit?.velden ?? null;
   const [status, setStatus] = useState("");
   const [by, setBy] = useState<string | null>(null);
   const [note, setNote] = useState("");
   const [pending, start] = useTransition();
 
   useEffect(() => {
-    void loadVelden(file.id).then((r) => { setVelden(r.velden); setStatus(r.status); setBy(r.approvedBy); if (r.velden) setOpen(false); });
+    void loadVelden(file.id).then((r) => { setUit(r.uit); setStatus(r.status); setBy(r.approvedBy); if (r.uit) setOpen(false); });
   }, [file.id, setOpen]);
 
   const locked = status === "klaar" || status === "ingediend";
@@ -56,7 +58,7 @@ export function AangifteReview({ file }: { file: ReviewFile }) {
     start(async () => {
       const r = await scanDocument(file.id);
       if (!r.ok) return setNote(x.failed);
-      setVelden(r.velden);
+      setUit(r.uit);
       setNote(r.leesbaar ? "" : x.unreadable);
     });
   };
@@ -93,6 +95,15 @@ export function AangifteReview({ file }: { file: ReviewFile }) {
             )}
           </div>
           <div className="space-y-4 border-t bg-muted/40 p-5">
+            {uit && !locked && (uit.leesbaarheid !== "goed" || uit.onzeker.length > 0) && (
+              <div role="alert" className="flex gap-3 rounded-lg border border-amber-400 bg-amber-50 p-4 text-sm text-amber-950">
+                <AlertTriangleIcon className="mt-0.5 size-5 shrink-0" />
+                <div>
+                  <p className="font-bold">{x.warnTitle}</p>
+                  <p>{uit.onzeker.length ? `${x.warnFields}: ${uit.onzeker.map((k) => x.f[k]).join(", ")}.` : x.warnText}</p>
+                </div>
+              </div>
+            )}
             {SECTIES.map((s) => (
               <fieldset key={s.id} className="rounded-lg border bg-background p-4">
                 <legend className="px-1 text-xs font-extrabold tracking-wider text-navy uppercase">{x.sections[s.id]}</legend>
@@ -104,9 +115,9 @@ export function AangifteReview({ file }: { file: ReviewFile }) {
                         value={velden?.[k] ?? ""}
                         disabled={!velden}
                         readOnly={locked}
-                        onChange={(e) => velden && setVelden({ ...velden, [k]: e.target.value })}
-                        onBlur={() => { if (velden && !locked) void saveVelden(file.id, velden); }}
-                        className={cn("mt-1 h-10 w-full rounded-md border bg-background px-3 text-sm", velden?.[k] && "border-success/50 bg-success/5", locked && "bg-muted/40")}
+                        onChange={(e) => uit && setUit({ ...uit, velden: { ...uit.velden, [k]: e.target.value }, onzeker: uit.onzeker.filter((o) => o !== k) })}
+                        onBlur={() => { if (uit && !locked) void saveVelden(file.id, uit); }}
+                        className={cn("mt-1 h-10 w-full rounded-md border bg-background px-3 text-sm", velden?.[k] && !uit?.onzeker.includes(k) && "border-success/50 bg-success/5", uit?.onzeker.includes(k) && "border-amber-500 bg-amber-50", locked && "bg-muted/40")}
                       />
                     </label>
                   ))}
@@ -115,7 +126,7 @@ export function AangifteReview({ file }: { file: ReviewFile }) {
             ))}
             {velden && (
               <div className="flex flex-wrap justify-end gap-3">
-                {!locked && <Button type="button" disabled={pending} onClick={() => start(async () => { if (velden) { const r = await approveDossier(file.id, velden); if (r.ok) await refresh(); } })} className="h-11 rounded-lg px-6 font-bold">{x.approve}</Button>}
+                {!locked && <Button type="button" disabled={pending} onClick={() => start(async () => { if (uit) { const r = await approveDossier(file.id, uit); if (r.ok) await refresh(); } })} className="h-11 rounded-lg px-6 font-bold">{x.approve}</Button>}
                 {status === "klaar" && <Button type="button" variant="outline" disabled={pending} onClick={() => start(async () => { const r = await finishDossier(file.id); if (r.ok) await refresh(); })} className="h-11 rounded-lg px-6 font-bold">{x.finish}</Button>}
               </div>
             )}

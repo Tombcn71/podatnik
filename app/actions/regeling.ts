@@ -11,10 +11,10 @@ import { UPLOAD_MAX_BYTES, UPLOAD_TYPES } from "@/lib/upload";
 const clean = (v: unknown, max = 200) => (typeof v === "string" ? v.trim().slice(0, max) : "");
 
 /** Leest de geüploade aanslag uit (alleen eigen bestand). Lukt dat niet, dan blijven de velden leeg om zelf in te vullen. */
-export async function leesAanslag(input: { pathname: string; type: string }): Promise<{ ok: true; assessment: Assessment; demo: boolean; readable: boolean } | { ok: false }> {
+export async function leesAanslag(input: { pathname: string; type: string }): Promise<{ ok: true; assessment: Assessment; demo: boolean; readable: boolean; onzeker: string[]; slecht: boolean } | { ok: false }> {
   const user = await ensureUser();
   if (!user || !input.pathname.startsWith(`jaaropgaven/${user.id}/`) || !UPLOAD_TYPES.includes(input.type)) return { ok: false };
-  if (!canRead(input.type)) return { ok: true, assessment: EMPTY_ASSESSMENT, demo: false, readable: false };
+  if (!canRead(input.type)) return { ok: true, assessment: EMPTY_ASSESSMENT, demo: false, readable: false, onzeker: [], slecht: false };
   try {
     const blob = await get(input.pathname, { access: "private" });
     if (!blob || blob.statusCode !== 200) return { ok: false };
@@ -24,12 +24,12 @@ export async function leesAanslag(input: { pathname: string; type: string }): Pr
     await db.insert(auditLog).values({ userId: user.id, action: "aanslag.lezen" });
     return { ok: true, ...r, readable: true };
   } catch {
-    return { ok: true, assessment: EMPTY_ASSESSMENT, demo: false, readable: false };
+    return { ok: true, assessment: EMPTY_ASSESSMENT, demo: false, readable: false, onzeker: [], slecht: false };
   }
 }
 
 /** Slaat het verzoek op: termijnen worden in code berekend, de brief komt uit het sjabloon. */
-export async function saveRegeling(input: { assessment: Assessment; termijnen: number; eerste: string; file?: { pathname: string; name: string; type: string } }): Promise<{ ok: true; id: string } | { ok: false; error: string }> {
+export async function saveRegeling(input: { assessment: Assessment; termijnen: number; eerste: string; onzeker?: string[]; slecht?: boolean; file?: { pathname: string; name: string; type: string } }): Promise<{ ok: true; id: string } | { ok: false; error: string }> {
   const user = await ensureUser();
   if (!user) return { ok: false, error: "auth" };
   const a = { ...EMPTY_ASSESSMENT };
@@ -42,6 +42,7 @@ export async function saveRegeling(input: { assessment: Assessment; termijnen: n
   let brief: { content: string; warnings: string[] };
   try {
     brief = await draftLetter(a, p);
+    if (input.slecht || input.onzeker?.length) brief.warnings.unshift(`Slecht leesbaar document: controleer extra goed${input.onzeker?.length ? ` (twijfel bij: ${input.onzeker.map((k) => clean(k, 40)).join(", ")})` : ""}.`);
   } catch {
     return { ok: false, error: "brief" };
   }
