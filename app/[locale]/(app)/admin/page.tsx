@@ -2,18 +2,19 @@ import { desc, eq } from "drizzle-orm";
 import { FileTextIcon, ScanLineIcon } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { IntakeFlow, type IntakeFile } from "@/components/office/intake-flow";
+import { AangifteReview, type ReviewFile } from "@/components/office/aangifte-review";
 import { buttonVariants } from "@/components/ui/button";
 import { db } from "@/lib/db";
 import { dossiers, jaaropgaven, regelingen, users } from "@/lib/db/schema";
 import { isLocale } from "@/lib/i18n/config";
+import { getDictionary } from "@/lib/i18n/dictionaries";
 import { dateFmt, prefixFor } from "@/lib/office-util";
 import { requireOffice } from "@/lib/require-office";
 import { cn } from "@/lib/utils";
 
 const TEXT = {
-  pl: { title: "Nowe dokumenty", scan: "Skanuj", back: "← Wszystkie dokumenty", unknown: "Klient", regeling: "Raty", open: "Otwórz" },
-  nl: { title: "Binnengekomen documenten", scan: "Scan", back: "← Alle documenten", unknown: "Klant", regeling: "Betalingsregeling", open: "Openen" },
+  pl: { title: "Nowe dokumenty", scan: "Skanuj", back: "← Wszystkie dokumenty", unknown: "Klient", regeling: "Raty", open: "Otwórz", empty: "Brak nowych dokumentów." },
+  nl: { title: "Binnengekomen documenten", scan: "Scan", back: "← Alle documenten", unknown: "Klant", regeling: "Betalingsregeling", open: "Openen", empty: "Nog geen documenten binnengekomen." },
 };
 
 export default async function OverviewPage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ file?: string }> }) {
@@ -25,7 +26,7 @@ export default async function OverviewPage({ params, searchParams }: { params: P
   const { file: id } = await searchParams;
 
   const rows = await db
-    .select({ id: jaaropgaven.id, name: jaaropgaven.bestandsnaam, type: jaaropgaven.contentType, createdAt: jaaropgaven.createdAt, intake: dossiers.intake, email: users.email })
+    .select({ id: jaaropgaven.id, name: jaaropgaven.bestandsnaam, type: jaaropgaven.contentType, createdAt: jaaropgaven.createdAt, status: dossiers.status, intake: dossiers.intake, email: users.email })
     .from(jaaropgaven)
     .innerJoin(dossiers, eq(dossiers.id, jaaropgaven.dossierId))
     .innerJoin(users, eq(users.id, dossiers.userId))
@@ -41,20 +42,16 @@ export default async function OverviewPage({ params, searchParams }: { params: P
 
   const selected = id ? rows.find((r) => r.id === id) : undefined;
   if (selected) {
-    const file: IntakeFile = { id: selected.id, name: selected.name ?? "document", type: selected.type };
+    const file: ReviewFile = { id: selected.id, name: selected.name ?? "document", type: selected.type };
     return (
       <div className="px-5 py-8 md:px-8">
         <Link href={`${prefix}/admin`} className="mb-4 inline-block text-sm font-semibold text-navy underline">{x.back}</Link>
-        <IntakeFlow key={file.id} file={file} />
+        <AangifteReview key={file.id} file={file} />
       </div>
     );
   }
   if (rows.length === 0 && regs.length === 0) {
-    return (
-      <div className="px-5 py-8 md:px-8">
-        <IntakeFlow key="upload" />
-      </div>
-    );
+    return <p className="px-5 py-10 text-muted-foreground md:px-8">{x.empty}</p>;
   }
   return (
     <div className="px-5 py-8 md:px-8">
@@ -78,7 +75,7 @@ export default async function OverviewPage({ params, searchParams }: { params: P
               <FileTextIcon className="size-5 shrink-0 text-navy" />
               <div className="min-w-0">
                 <p className="truncate font-bold">{(r.intake as { name?: string } | null)?.name || r.email || x.unknown}</p>
-                <p className="truncate text-sm text-muted-foreground">{r.name} · {dateFmt(locale, r.createdAt)}</p>
+                <p className="truncate text-sm text-muted-foreground">{r.name} · {dateFmt(locale, r.createdAt)} · {getDictionary(locale).statuses[r.status] ?? r.status}</p>
               </div>
             </div>
             <Link href={`${prefix}/admin?file=${r.id}`} className={cn(buttonVariants(), "h-10 shrink-0 gap-2 rounded-lg px-5 font-bold")}><ScanLineIcon className="size-4" />{x.scan}</Link>

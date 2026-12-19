@@ -43,6 +43,13 @@
       "when": 1797666146227,
       "tag": "0005_sturdy_arachne",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797666397129,
+      "tag": "0006_perfect_ozymandias",
+      "breakpoints": true
     }
   ]
 }

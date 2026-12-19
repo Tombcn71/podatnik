@@ -16,6 +16,8 @@ export const dossiers = pgTable(
     userId: text("user_id").notNull().references(() => users.id),
     jaar: integer("jaar").notNull(),
     status: text("status").notNull().default("upload"), // upload | controle | klaar | ingediend | uitbetaald
+    approvedBy: text("approved_by"),
+    approvedAt: timestamp("approved_at", { withTimezone: true }),
     bsnEncrypted: text("bsn_encrypted"),
     bsnHash: text("bsn_hash"),
     voorletters: text("voorletters"),
@@ -48,6 +50,8 @@ export const jaaropgaven = pgTable("jaaropgaven", {
   grootte: integer("grootte"),
   /** Verwijzing naar het bestand in de privé opslag (nooit een openbare link). */
   fileKey: text("file_key"),
+  /** Door Claude uitgelezen velden (versleuteld, bevat o.a. het BSN), later aangepast door de boekhouder. */
+  uitgelezenEnc: text("uitgelezen_enc"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
