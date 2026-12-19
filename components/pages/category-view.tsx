@@ -1,8 +1,8 @@
 "use client";
 
-import { CameraIcon } from "lucide-react";
 import Link from "next/link";
 import { useHref, useLocale } from "@/components/providers/locale-provider";
+import { BriefUpload } from "@/components/pages/brief-upload";
 import { Accent, ArticleCard, Crumb, Eyebrow, Page } from "@/components/shared";
 import type { CategoryId } from "@/lib/categories";
 import { SOORTEN, soortenVan, type Instantie, type Soort } from "@/lib/zaken";
@@ -10,11 +10,9 @@ import { SOORTEN, soortenVan, type Instantie, type Soort } from "@/lib/zaken";
 const TEXT = {
   pl: {
     can: "Co możesz tu załatwić", how: "Jak to działa", steps: ["Zrób zdjęcie listu lub wgraj dokumenty.", "My odczytujemy dane i przygotowujemy sprawę.", "Księgowy sprawdza wszystko i załatwia to za Ciebie."],
-    brief: (k: string) => `Dostałem list od: ${k}`, briefText: "Zrób zdjęcie. Sami rozpoznamy, co to za pismo i co możesz zrobić.",
-  },
+      },
   nl: {
     can: "Wat je hier kunt regelen", how: "Zo werkt het", steps: ["Maak een foto van de brief of upload je documenten.", "Wij lezen de gegevens uit en maken de zaak klaar.", "De boekhouder controleert alles en regelt het voor je."],
-    brief: (k: string) => `Ik heb een brief van ${k}`, briefText: "Maak een foto. We herkennen zelf wat voor brief het is en wat je kunt doen.",
   },
 };
 
@@ -63,10 +61,7 @@ export function CategoryView({ id }: { id: CategoryId }) {
       <h1 className="mt-4 text-4xl font-extrabold md:text-5xl">{c.name}<Accent /></h1>
       <p className="mt-4 max-w-xl text-[17px] text-muted-foreground">{c.desc}</p>
 
-      <Link href={href("/zaak/brief")} className="mt-6 inline-flex w-full max-w-md items-center gap-4 rounded-xl border-2 border-navy bg-background p-5 text-navy hover:bg-navy/5">
-        <CameraIcon className="size-8 shrink-0" />
-        <span><b className="block text-lg">{x.brief(c.authority)}</b><span className="text-sm">{x.briefText}</span></span>
-      </Link>
+      <BriefUpload authority={c.authority} />
 
       <div className="mt-8 max-w-2xl space-y-3 text-[16px] leading-relaxed">
         {UITLEG[id][locale].map((p) => <p key={p}>{p}</p>)}
