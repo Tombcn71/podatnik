@@ -50,6 +50,7 @@ export async function leesDocument(docs: { mediaType: string; data: string }[]):
   const r = await new Anthropic().messages.create({
     model: "claude-haiku-5-5",
     max_tokens: 1500,
+    thinking: { type: "disabled" },
     messages: [{
       role: "user",
       content: [...files, {

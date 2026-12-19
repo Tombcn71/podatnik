@@ -22,7 +22,7 @@ const LABEL = "w-full cursor-pointer gap-2 text-[11px] font-extrabold tracking-[
 type Item = { to: string; label: string; icon: ReactNode; active: boolean };
 
 function AppSidebar() {
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
   const href = useHref();
   const office = useOffice();
   const pathname = usePathname() || "/";
@@ -47,7 +47,7 @@ function AppSidebar() {
           items: [
             { to: "/account", label: t.account.tabs.overview, icon: <LayoutDashboardIcon />, active: here("/account", true) && tab !== "cases" },
             { to: "/account?tab=cases", label: t.account.tabs.cases, icon: <FolderIcon />, active: here("/account", true) && tab === "cases" },
-            { to: "/tax", label: t.account.newTax, icon: <FilePlusIcon />, active: here("/tax") },
+            { to: "/zaak", label: locale === "pl" ? "Wszystkie sprawy" : "Alle diensten", icon: <FilePlusIcon />, active: here("/zaak") },
           ],
         },
       ];

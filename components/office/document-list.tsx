@@ -6,11 +6,11 @@ import { useState } from "react";
 import { useLocale } from "@/components/providers/locale-provider";
 import { cn } from "@/lib/utils";
 
-export type DocRow = { id: string; href: string; soort: "aangifte" | "regeling"; title: string; sub: string; date: string; status: string; statusLabel: string };
+export type DocRow = { id: string; href: string; soort: "aangifte" | "regeling" | "zaak"; title: string; sub: string; date: string; status: string; statusLabel: string };
 
 const TEXT = {
-  pl: { all: "Wszystkie", aangifte: "Zeznania", regeling: "Raty", search: "Szukaj dokumentu", empty: "Brak dokumentów." },
-  nl: { all: "Alle", aangifte: "Aangiftes", regeling: "Betalingsregelingen", search: "Zoek document", empty: "Nog geen documenten." },
+  pl: { all: "Wszystkie", aangifte: "Zeznania", regeling: "Raty", zaak: "Inne sprawy", search: "Szukaj dokumentu", empty: "Brak dokumentów." },
+  nl: { all: "Alle", aangifte: "Aangiftes", regeling: "Betalingsregelingen", zaak: "Overige zaken", search: "Zoek document", empty: "Nog geen documenten." },
 };
 
 export function DocumentList({ rows }: { rows: DocRow[] }) {
@@ -25,7 +25,7 @@ export function DocumentList({ rows }: { rows: DocRow[] }) {
     <div>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex gap-2" role="group">
-          {(["", "aangifte", "regeling"] as const).map((k) => (
+          {(["", "aangifte", "regeling", "zaak"] as const).map((k) => (
             <button key={k || "alle"} type="button" onClick={() => setFilter(k)} aria-pressed={filter === k} className={cn("rounded-full border px-3.5 py-1.5 text-xs font-bold", filter === k ? "border-navy bg-navy text-white" : "hover:border-navy")}>
               {k === "" ? x.all : x[k]}
             </button>

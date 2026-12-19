@@ -50,6 +50,7 @@ export async function extractAssessment(docs: { mediaType: string; data: string 
   const r = await new Anthropic().messages.create({
     model: MODEL,
     max_tokens: 1500,
+    thinking: { type: "disabled" },
     messages: [{
       role: "user",
       content: [...files, {
@@ -133,6 +134,7 @@ export async function draftLetter(a: Assessment, p: Plan | null): Promise<{ cont
   const r = await new Anthropic().messages.create({
     model: MODEL,
     max_tokens: 3000,
+    thinking: { type: "disabled" },
     system:
       "Je stelt formele brieven aan de Belastingdienst op voor een particulier. De brief staat volledig op naam van de klant: de klant is de afzender, schrijft in de ik-vorm en ondertekent zelf. Noem het kantoor niet. " +
       "Schrijf in correct, zakelijk Nederlands. Neem geen geslacht aan. Gebruik uitsluitend de aangeleverde gegevens; verzin geen bedragen, nummers of datums en reken zelf niets uit: neem berekende bedragen letterlijk over. " +

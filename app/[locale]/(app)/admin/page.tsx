@@ -4,10 +4,11 @@ import { notFound } from "next/navigation";
 import { DocumentList, type DocRow } from "@/components/office/document-list";
 import { AangifteReview, type ReviewFile } from "@/components/office/aangifte-review";
 import { db } from "@/lib/db";
-import { dossiers, jaaropgaven, regelingen, users } from "@/lib/db/schema";
+import { dossiers, jaaropgaven, regelingen, users, zaken } from "@/lib/db/schema";
 import { isLocale } from "@/lib/i18n/config";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import { dateFmt, prefixFor } from "@/lib/office-util";
+import { INSTANTIE_NAAM, soortById } from "@/lib/zaken";
 import { requireOffice } from "@/lib/require-office";
 
 const TEXT = {
@@ -38,6 +39,13 @@ export default async function OverviewPage({ params, searchParams }: { params: P
     .orderBy(desc(regelingen.createdAt))
     .limit(30);
 
+  const zk = await db
+    .select({ id: zaken.id, soort: zaken.soort, status: zaken.status, createdAt: zaken.createdAt, email: users.email })
+    .from(zaken)
+    .innerJoin(users, eq(users.id, zaken.userId))
+    .orderBy(desc(zaken.createdAt))
+    .limit(100);
+
   const selected = id ? rows.find((r) => r.id === id) : undefined;
   // één rij per dossier: de oudste foto of pagina staat voorop
   const perDossier = rows.filter((r, i) => rows.findIndex((q) => q.dossierId === r.dossierId) === i).reverse();
@@ -53,6 +61,15 @@ export default async function OverviewPage({ params, searchParams }: { params: P
   }
   const labels = getDictionary(locale).statuses;
   const list: DocRow[] = [
+    ...zk.map((r): DocRow => {
+      const s = soortById(r.soort);
+      return {
+        id: r.id, href: `${prefix}/admin/zaak/${r.id}`, soort: "zaak",
+        title: s ? s.titel[locale] : r.soort,
+        sub: `${s ? INSTANTIE_NAAM[s.instantie][locale] : ""} · ${r.email ?? x.unknown} · ${dateFmt(locale, r.createdAt)}`,
+        date: r.createdAt.toISOString(), status: r.status, statusLabel: labels[r.status] ?? r.status,
+      };
+    }),
     ...regs.map((r): DocRow => ({
       id: r.id, href: `${prefix}/admin/regeling/${r.id}`, soort: "regeling",
       title: (r.aanslag as { naam_op_aanslag?: string } | null)?.naam_op_aanslag || r.email || x.unknown,

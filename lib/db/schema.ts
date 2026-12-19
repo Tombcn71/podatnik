@@ -115,3 +115,26 @@ export const integrations = pgTable("integrations", {
   updatedBy: text("updated_by"),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
+
+/**
+ * Alle zaken uit het loket (toeslagen, UWV, SVB, gemeente, bezwaar, uitstel, ...).
+ * Eén motor: velden uit de documenten, eventueel een brief, toestemming van de klant en goedkeuring door kantoor.
+ * Aangifte (dossiers) en de betalingsregeling van de Belastingdienst (regelingen) hebben eigen tabellen.
+ */
+export const zaken = pgTable("zaken", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  userId: text("user_id").notNull().references(() => users.id),
+  soort: text("soort").notNull(), // bijv. "toeslagen.bezwaar", zie lib/zaken.ts
+  /** Uitgelezen en gecontroleerde velden (versleuteld: kan BSN bevatten). */
+  veldenEnc: text("velden_enc"),
+  onzeker: jsonb("onzeker"),
+  brief: text("brief"),
+  waarschuwingen: jsonb("waarschuwingen"),
+  paginas: jsonb("paginas"),
+  /** Toestemming van de klant: naam, datum en waarvoor. */
+  toestemming: jsonb("toestemming"),
+  approvedBy: text("approved_by"),
+  approvedAt: timestamp("approved_at", { withTimezone: true }),
+  status: text("status").notNull().default("controle"), // controle | klaar | ingediend
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
