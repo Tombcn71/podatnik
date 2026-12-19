@@ -7,6 +7,7 @@ import { leesAanslag, saveRegeling } from "@/app/actions/regeling";
 import { useHref, useLocale } from "@/components/providers/locale-provider";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
+import { PhotoInput } from "@/components/wizard/photo-input";
 import { Slider } from "@/components/ui/slider";
 import { Field, SummaryRow, WizardShell } from "@/components/wizard/wizard-shell";
 import { euro } from "@/lib/format";
@@ -95,7 +96,7 @@ export function DebtWizard() {
         <>
           <h2 className="text-2xl font-extrabold">{x.s0}</h2>
           <p className="text-muted-foreground">{x.s0Hint}</p>
-          <Input type="file" accept=".pdf,.jpg,.jpeg,.png" disabled={busy || !userId} className="mt-4 h-auto py-3" aria-label={x.s0} onChange={(e) => { void onFile(e.target.files?.[0]); e.target.value = ""; }} />
+          <div className="mt-4"><PhotoInput disabled={busy || !userId} onFiles={(fs) => onFile(fs[0])} /></div>
           {note && <p role="status" className="mt-3 text-sm font-semibold text-navy">{note}</p>}
         </>
       )}

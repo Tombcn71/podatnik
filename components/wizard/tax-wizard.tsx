@@ -16,6 +16,7 @@ import { clearDraft, loadDraft, saveDraft } from "@/lib/draft-storage";
 import { euro } from "@/lib/format";
 import { useSignedIn } from "@/lib/use-signed-in";
 import { useUserId } from "@/lib/use-user-id";
+import { PhotoInput } from "@/components/wizard/photo-input";
 import { safeName, UPLOAD_MAX_BYTES, UPLOAD_TYPES, type UploadedFile } from "@/lib/upload";
 import { format } from "@/lib/i18n/dictionaries";
 
@@ -58,12 +59,12 @@ export function TaxWizard() {
       return [];
     }
   })();
-  async function onFiles(list: FileList | null) {
-    if (!list?.length || !userId) return;
+  async function onFiles(list: File[]) {
+    if (!list.length || !userId) return;
     setUploadError(false);
     setUploading(true);
     let next = files;
-    for (const f of Array.from(list)) {
+    for (const f of list) {
       if (!UPLOAD_TYPES.includes(f.type) || f.size > UPLOAD_MAX_BYTES) { setUploadError(true); continue; }
       try {
         const r = await upload(`jaaropgaven/${userId}/${safeName(f.name)}`, f, { access: "private", handleUploadUrl: "/api/upload" });
@@ -147,8 +148,8 @@ export function TaxWizard() {
           </div>
           <div className="mt-5 rounded-[10px] border border-dashed border-input p-6 text-center">
             <BrandIcon name="scan" className="mx-auto mb-2 size-8" />
-            <label htmlFor="upload" className="block font-bold">{x.upload}</label>
-            <Input id="upload" type="file" multiple accept=".pdf,.jpg,.jpeg,.png,.heic" disabled={uploading || !userId} className="mt-3 h-auto py-2" onChange={(e) => { void onFiles(e.target.files); e.target.value = ""; }} />
+            <p className="block font-bold">{x.upload}</p>
+            <div className="mt-3 flex justify-center text-left"><PhotoInput multiple disabled={uploading || !userId} onFiles={onFiles} /></div>
             <small className="mt-2 block text-muted-foreground" role="status">{uploading ? x.uploading : x.uploadHint}</small>
             {uploadError && <small role="alert" className="mt-1 block font-semibold text-destructive">{x.uploadError}</small>}
           </div>
