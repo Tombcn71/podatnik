@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { BriefEditor } from "@/components/office/brief-editor";
 import { Page } from "@/components/shared";
 import { db } from "@/lib/db";
 import { regelingen, users } from "@/lib/db/schema";
@@ -47,7 +48,7 @@ export default async function RegelingPage({ params }: { params: Promise<{ local
       ) : (
         <p className="mb-3 text-sm font-semibold text-success">{x.ok}</p>
       )}
-      <textarea readOnly rows={22} className="w-full rounded-xl border bg-background p-4 font-mono text-sm" value={r.r.brief ?? ""} aria-label={x.letter} />
+      <BriefEditor id={r.r.id} content={r.r.brief ?? ""} status={r.r.status} approvedBy={r.r.approvedBy} />
     </Page>
   );
 }

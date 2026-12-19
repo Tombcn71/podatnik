@@ -95,6 +95,9 @@ export const regelingen = pgTable("regelingen", {
   fileKey: text("file_key"),
   bestandsnaam: text("bestandsnaam"),
   contentType: text("content_type"),
+  /** Brief goedgekeurd door (gebruikers-id) en wanneer; daarna is de tekst vergrendeld. */
+  approvedBy: text("approved_by"),
+  approvedAt: timestamp("approved_at", { withTimezone: true }),
   status: text("status").notNull().default("concept"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
