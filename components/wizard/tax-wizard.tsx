@@ -149,15 +149,15 @@ export function TaxWizard() {
           <div className="mt-5 rounded-[10px] border border-dashed border-input p-6 text-center">
             <BrandIcon name="scan" className="mx-auto mb-2 size-8" />
             <p className="block font-bold">{x.upload}</p>
-            <div className="mt-3 flex justify-center text-left"><PhotoInput multiple disabled={uploading || !userId} onFiles={onFiles} /></div>
+            <div className="mt-3 flex justify-center text-left"><PhotoInput multiple more={files.length > 0} disabled={uploading || !userId} onFiles={onFiles} /></div>
             <small className="mt-2 block text-muted-foreground" role="status">{uploading ? x.uploading : x.uploadHint}</small>
             {uploadError && <small role="alert" className="mt-1 block font-semibold text-destructive">{x.uploadError}</small>}
           </div>
           {files.length > 0 && (
             <ul className="mt-4 divide-y rounded-lg border text-sm" aria-label={x.filesTitle}>
-              {files.map((f) => (
+              {files.map((f, i) => (
                 <li key={f.pathname} className="flex items-center justify-between gap-3 px-3 py-2.5">
-                  <span className="min-w-0 break-all">{f.name}</span>
+                  <span className="min-w-0 break-all">{locale === "pl" ? "Strona" : "Pagina"} {i + 1}: {f.name}</span>
                   <button type="button" className="shrink-0 text-xs font-bold underline" onClick={() => set("files", JSON.stringify(files.filter((x2) => x2.pathname !== f.pathname)))}>{x.removeFile}</button>
                 </li>
               ))}
