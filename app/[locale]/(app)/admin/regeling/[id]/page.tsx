@@ -32,7 +32,7 @@ export default async function RegelingPage({ params }: { params: Promise<{ local
   const warnings = (r.r.waarschuwingen ?? []) as string[];
   return (
     <Page narrow>
-      <Link href={`${prefixFor(locale)}/admin`} className="mb-4 inline-block text-sm font-semibold text-navy underline">{x.back}</Link>
+      <Link href={`${prefixFor(locale)}/admin/documenten`} className="mb-4 inline-block text-sm font-semibold text-navy underline">{x.back}</Link>
       <h1 className="text-3xl font-extrabold">{x.title}</h1>
       <p className="mt-1 text-muted-foreground">{a.naam_op_aanslag || r.email}</p>
 

@@ -36,7 +36,7 @@ function AppSidebar() {
           label: m.groupWork,
           items: [
             { to: "/admin", label: m.overview, icon: <LayoutDashboardIcon />, active: here("/admin", true) },
-            { to: "/admin/dossiers", label: m.dossiers, icon: <FolderIcon />, active: here("/admin/dossiers") },
+            { to: "/admin/documenten", label: locale === "pl" ? "Dokumenty" : "Documenten", icon: <FolderIcon />, active: here("/admin/documenten") },
             { to: "/admin/connections", label: m.connections, icon: <PlugIcon />, active: here("/admin/connections") },
           ],
         },

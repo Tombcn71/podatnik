@@ -29,7 +29,7 @@ export default async function ZaakPage({ params }: { params: Promise<{ locale: s
   const consent = r.z.toestemming as { naam: string; datum: string } | null;
   return (
     <Page narrow>
-      <Link href={`${prefixFor(locale)}/admin`} className="mb-4 inline-block text-sm font-semibold text-navy underline">{x.back}</Link>
+      <Link href={`${prefixFor(locale)}/admin/documenten`} className="mb-4 inline-block text-sm font-semibold text-navy underline">{x.back}</Link>
       <h1 className="text-3xl font-extrabold">{s.titel[locale]}</h1>
       <p className="mt-1 text-muted-foreground">{INSTANTIE_NAAM[s.instantie][locale]} · {values.naam || r.email}</p>
       {consent && <p className="mt-3 rounded-lg bg-muted p-3 text-sm"><b>{x.consent}:</b> {consent.naam} {x.at} {new Date(consent.datum).toLocaleDateString(locale === "pl" ? "pl-PL" : "nl-NL")}</p>}

@@ -43,7 +43,7 @@ export default async function AdminDossierPage({ params }: { params: Promise<{ l
       {files.length ? (
         <ul className="divide-y rounded-xl border text-sm">
           {files.map((f) => (
-            <li key={f.id} className="flex items-center justify-between gap-3 px-4 py-3"><a href={`/api/jaaropgaaf/${f.id}`} target="_blank" rel="noopener noreferrer" className="break-all font-semibold underline">{f.bestandsnaam ?? "bestand"}</a><Link href={`${prefix}/admin?file=${f.id}`} className="shrink-0 rounded-lg bg-navy px-4 py-2 text-xs font-bold text-white">Scan</Link></li>
+            <li key={f.id} className="flex items-center justify-between gap-3 px-4 py-3"><a href={`/api/jaaropgaaf/${f.id}`} target="_blank" rel="noopener noreferrer" className="break-all font-semibold underline">{f.bestandsnaam ?? "bestand"}</a><Link href={`${prefix}/admin/documenten?file=${f.id}`} className="shrink-0 rounded-lg bg-navy px-4 py-2 text-xs font-bold text-white">Scan</Link></li>
           ))}
         </ul>
       ) : (
