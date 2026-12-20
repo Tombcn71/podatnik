@@ -26,7 +26,8 @@ export function PhotoInput({ onFiles, disabled, multiple, more }: { onFiles: (fi
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
 
-  async function handle(list: FileList | null) {
+  /** strict = foto van de camera: te kleine of onscherpe foto's worden afgekeurd. Een gekozen bestand wordt nooit afgekeurd. */
+  async function handle(list: FileList | null, strict: boolean) {
     if (!list?.length) return;
     setNote(x.working);
     setBusy(true);
@@ -34,7 +35,7 @@ export function PhotoInput({ onFiles, disabled, multiple, more }: { onFiles: (fi
     let problem = "";
     for (const f of Array.from(list)) {
       const r = await improvePhoto(f);
-      if (r.problem === "small" || r.problem === "blurry") problem = x[r.problem];
+      if (strict && (r.problem === "small" || r.problem === "blurry")) problem = x[r.problem];
       else ok.push(r.file);
     }
     setBusy(false);
@@ -47,8 +48,8 @@ export function PhotoInput({ onFiles, disabled, multiple, more }: { onFiles: (fi
     <div>
       {!more && <p className="mb-3 text-sm text-muted-foreground">{x.tips}</p>}
       <div className="flex flex-wrap gap-3">
-        <input ref={cam} type="file" accept="image/*" capture="environment" className="sr-only" aria-label={x.camera} onChange={(e) => { void handle(e.target.files); e.target.value = ""; }} />
-        <input ref={pick} type="file" multiple={multiple} accept=".pdf,.jpg,.jpeg,.png" className="sr-only" aria-label={x.file} onChange={(e) => { void handle(e.target.files); e.target.value = ""; }} />
+        <input ref={cam} type="file" accept="image/*" capture="environment" className="sr-only" aria-label={x.camera} onChange={(e) => { void handle(e.target.files, true); e.target.value = ""; }} />
+        <input ref={pick} type="file" multiple={multiple} accept=".pdf,.jpg,.jpeg,.png" className="sr-only" aria-label={x.file} onChange={(e) => { void handle(e.target.files, false); e.target.value = ""; }} />
         <Button type="button" disabled={off} onClick={() => cam.current?.click()} className="h-12 gap-2 rounded-lg px-6 text-base font-bold"><CameraIcon className="size-5" />{more ? x.cameraMore : x.camera}</Button>
         <Button type="button" variant="outline" disabled={off} onClick={() => pick.current?.click()} className="h-12 gap-2 rounded-lg px-6 text-base font-bold"><FileUpIcon className="size-5" />{x.file}</Button>
       </div>
