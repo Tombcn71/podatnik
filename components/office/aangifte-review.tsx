@@ -19,14 +19,21 @@ const SECTIES = [
   { id: "inkomen", velden: ["werkgever", "periode", "loon", "loonheffing"] },
 ] as const;
 
+const STEP_MS = 2600;
+/** Vanaf welke stap een blok zichtbaar is, en wie het invult (API of Podatnik). */
+const REQ = { algemeen: 2, adres: 3, inkomen: 4 } as const;
+const TAG = { algemeen: "API", adres: "API", inkomen: "Podatnik" } as const;
+
 const TEXT = {
   pl: {
+    stages: ["", "Podatnik czyta dokument…", "API: zakłada klienta (dane ogólne)…", "API: zakłada klienta (adres)…", "Podatnik: uzupełnia dochód…"],
     scan: "Skanuj dokument", scanning: "Dokument jest odczytywany…", unreadable: "Tego formatu nie da się odczytać. Uzupełnij dane ręcznie.", failed: "Odczyt się nie powiódł.",
     sections: { algemeen: "Ogólne", adres: "Adres", inkomen: "Dochód" },
     f: { bsn: "BSN", naam: "Imię i nazwisko", geboortedatum: "Data urodzenia", straat_huisnummer: "Ulica i numer", postcode_plaats: "Kod pocztowy i miejscowość", werkgever: "Pracodawca", periode: "Okres", loon: "Wynagrodzenie", loonheffing: "Zaliczka na podatek" },
     warnTitle: "Słabo czytelny dokument: sprawdź dokładnie", warnFields: "Wątpliwe pola (zaznaczone na żółto)", warnText: "Sprawdź wszystkie dane z oryginałem.", draft: "Do sprawdzenia", approved: "Zatwierdzone", sent: "Załatwione", approve: "Zatwierdź", finish: "Wpisano w Fiscaal Gemak i złożono", by: "przez", saved: "Zapisano",
   },
   nl: {
+    stages: ["", "Podatnik leest het document uit…", "API: klant aanmaken (algemeen)…", "API: klant aanmaken (adres)…", "Podatnik: inkomen invullen…"],
     scan: "Scan document", scanning: "Document wordt uitgelezen…", unreadable: "Dit formaat kan niet worden uitgelezen. Vul de gegevens zelf in.", failed: "Uitlezen is niet gelukt.",
     sections: { algemeen: "Algemeen", adres: "Adres", inkomen: "Inkomen" },
     f: { bsn: "BSN", naam: "Naam", geboortedatum: "Geboortedatum", straat_huisnummer: "Straat en huisnummer", postcode_plaats: "Postcode en plaats", werkgever: "Werkgever", periode: "Periode", loon: "Loon", loonheffing: "Ingehouden loonheffing" },
@@ -45,6 +52,13 @@ export function AangifteReview({ files }: { files: ReviewFile[] }) {
   const [status, setStatus] = useState("");
   const [by, setBy] = useState<string | null>(null);
   const [note, setNote] = useState("");
+  // Scan-animatie: 1 = Podatnik leest, 2 = API algemeen, 3 = API adres, 4 = Podatnik inkomen, 5 = klaar (ook bij een eerder gescand document)
+  const [stage, setStage] = useState(5);
+  useEffect(() => {
+    if (stage < 2 || stage >= 5) return;
+    const id = setTimeout(() => setStage((n) => n + 1), STEP_MS);
+    return () => clearTimeout(id);
+  }, [stage]);
   const [pending, start] = useTransition();
 
   useEffect(() => {
@@ -55,11 +69,13 @@ export function AangifteReview({ files }: { files: ReviewFile[] }) {
   const scan = () => {
     setOpen(false); // groot formulier: zijbalk inklappen
     setNote(x.scanning);
+    setStage(1);
     start(async () => {
       const r = await scanDocument(file.id);
-      if (!r.ok) return setNote(x.failed);
+      if (!r.ok) { setStage(5); return setNote(x.failed); }
       setUit(r.uit);
       setNote(r.leesbaar ? "" : x.unreadable);
+      setStage(2);
     });
   };
   const refresh = async () => { const r = await loadVelden(file.id); setStatus(r.status); setBy(r.approvedBy); router.refresh(); };
@@ -67,7 +83,7 @@ export function AangifteReview({ files }: { files: ReviewFile[] }) {
   return (
     <div>
       <div className="mb-5 flex flex-wrap items-center justify-between gap-4">
-        <p role="status" aria-live="polite" className="min-h-6 text-base font-bold text-navy">{note}</p>
+        <p role="status" aria-live="polite" className="min-h-6 text-base font-bold text-navy">{stage < 5 ? x.stages[stage] : note}</p>
         {!velden && <Button type="button" disabled={pending} onClick={scan} className="h-12 gap-2 rounded-lg px-7 text-base font-bold"><ScanLineIcon className="size-5" />{x.scan}</Button>}
       </div>
 
@@ -110,15 +126,18 @@ export function AangifteReview({ files }: { files: ReviewFile[] }) {
             )}
             {SECTIES.map((s) => (
               <fieldset key={s.id} className="rounded-lg border bg-background p-4">
-                <legend className="px-1 text-xs font-extrabold tracking-wider text-navy uppercase">{x.sections[s.id]}</legend>
+                <legend className="flex items-center gap-2 px-1 text-xs font-extrabold tracking-wider text-navy uppercase">
+                  {x.sections[s.id]}
+                  {uit && stage >= REQ[s.id] && <span className={cn("rounded px-2 py-0.5 text-[10px] font-bold normal-case", TAG[s.id] === "API" ? "bg-navy/10 text-navy" : "bg-brand-orange/15 text-brand-orange")}>{TAG[s.id]}</span>}
+                </legend>
                 <div className="grid gap-3 sm:grid-cols-2">
                   {s.velden.map((k) => (
                     <label key={k} className="block text-sm">
                       <span className="text-xs font-semibold text-muted-foreground">{x.f[k]}</span>
                       <input
-                        value={velden?.[k] ?? ""}
+                        value={stage >= REQ[s.id] ? velden?.[k] ?? "" : ""}
                         disabled={!velden}
-                        readOnly={locked}
+                        readOnly={locked || stage < 5}
                         onChange={(e) => uit && setUit({ ...uit, velden: { ...uit.velden, [k]: e.target.value }, onzeker: uit.onzeker.filter((o) => o !== k) })}
                         onBlur={() => { if (uit && !locked) void saveVelden(file.id, uit); }}
                         className={cn("mt-1 h-10 w-full rounded-md border bg-background px-3 text-sm", velden?.[k] && !uit?.onzeker.includes(k) && "border-success/50 bg-success/5", uit?.onzeker.includes(k) && "border-amber-500 bg-amber-50", locked && "bg-muted/40")}
@@ -128,7 +147,7 @@ export function AangifteReview({ files }: { files: ReviewFile[] }) {
                 </div>
               </fieldset>
             ))}
-            {velden && (
+            {velden && stage >= 5 && (
               <div className="flex flex-wrap justify-end gap-3">
                 {!locked && <Button type="button" disabled={pending} onClick={() => start(async () => { if (uit) { const r = await approveDossier(file.id, uit); if (r.ok) await refresh(); } })} className="h-11 rounded-lg px-6 font-bold">{x.approve}</Button>}
                 {status === "klaar" && <Button type="button" variant="outline" disabled={pending} onClick={() => start(async () => { const r = await finishDossier(file.id); if (r.ok) await refresh(); })} className="h-11 rounded-lg px-6 font-bold">{x.finish}</Button>}
